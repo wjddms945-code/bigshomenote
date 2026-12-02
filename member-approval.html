@@ -70,7 +70,9 @@ body { font-family:'Pretendard',-apple-system,sans-serif; background:var(--bg-ba
 /* KPI */
 .kpi-grid { display:grid; grid-template-columns:repeat(3,minmax(0,280px)); gap:16px; margin-bottom:24px; justify-content:center; }
 .kpi-card { background:var(--bg-surface); border:1.5px solid var(--border-light); border-radius:var(--radius-xl); padding:22px 24px; box-shadow:var(--shadow-sm); position:relative; overflow:hidden; transition:all 0.18s; }
+.kpi-card { cursor:pointer; }
 .kpi-card:hover { box-shadow:var(--shadow-md); transform:translateY(-2px); }
+.kpi-card.active-filter { border-color:var(--accent-primary, #4361EE); box-shadow:0 0 0 3px rgba(67,97,238,0.15), var(--shadow-md); }
 .kpi-top-bar { position:absolute; top:0; left:0; right:0; height:3px; border-radius:var(--radius-xl) var(--radius-xl) 0 0; }
 .kpi-label { font-size:12.5px; font-weight:600; color:var(--text-secondary); margin-bottom:10px; }
 .kpi-num { font-size:34px; font-weight:800; letter-spacing:-1.5px; line-height:1; margin-bottom:10px; color:var(--text-primary); }
@@ -136,6 +138,11 @@ tbody tr.row-sel { background:#F0F4FF; }
 .act-cancel-btn { font-size:12px; font-weight:700; padding:3px 10px; border-radius:5px; cursor:pointer; border:none; font-family:inherit; background:#FEE2E2; color:#991B1B; transition:background 0.15s; }
 .act-cancel-btn:hover { background:#fca5a5; }
 .act-none { font-size:12px; color:var(--text-muted); }
+.row-chk, #chkAll { cursor:pointer; }
+.row-chk:disabled, #chkAll:disabled { cursor:not-allowed; opacity:.35; }
+.cc-info { width:16px; height:16px; margin-left:5px; border-radius:50%; border:1px solid var(--text-muted); background:#fff; color:var(--text-muted); font-size:10px; font-weight:700; line-height:1; padding:0; cursor:pointer; vertical-align:middle; }
+.cc-info:hover,.cc-info:focus { color:#4361EE; border-color:#4361EE; outline:none; }
+#ccTip { position:fixed; z-index:9999; max-width:240px; background:#1F2937; color:#fff; font-size:12px; line-height:1.5; padding:8px 10px; border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,.2); display:none; pointer-events:none; }
 
 /* DETAIL PANEL */
 .dp-overlay { display:none; position:fixed; inset:0; background:rgba(10,12,28,0.32); backdrop-filter:blur(2px); z-index:1000; align-items:flex-start; justify-content:flex-end; }
@@ -244,7 +251,7 @@ tbody tr.row-sel { background:#F0F4FF; }
 <div class="nav-sub" id="sub-org" style="display:none">
   <div class="nav-item" onclick="location.href='org-admin.html'" style="cursor:pointer">기관 조회</div>
   <div class="nav-item" onclick="location.href='org-admin.html#approval'" style="cursor:pointer">기관 승인 관리 <span class="nav-badge">5</span></div>
-  <div class="nav-item" onclick="location.href='org-admin.html#membership'" style="cursor:pointer">멤버십 관리</div>
+  <div class="nav-item" onclick="location.href='org-admin.html#membership'" style="cursor:pointer;opacity:0.55">멤버십관리(Ver2)</div>
   <div class="nav-item" onclick="var s=document.getElementById('sub-invite'),o=s.style.display==='block';s.style.display=o?'none':'block';this.querySelector('.nav-chevron').style.transform=o?'':'rotate(90deg)'" style="cursor:pointer">초대관리<svg class="nav-chevron" width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-left:auto;opacity:0.5;transition:transform 0.2s;flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg></div>
   <div id="sub-invite" style="display:none;background:rgba(0,0,0,0.12)">
     <div class="nav-item" onclick="location.href='service-invitation-admin.html'" style="cursor:pointer;padding-left:60px">서비스 초대관리</div>
@@ -282,7 +289,7 @@ tbody tr.row-sel { background:#F0F4FF; }
       <div class="user-avatar">관</div>
       <div class="user-info" style="flex:1;min-width:0">
         <div class="user-name">슈퍼 관리자</div>
-        <div class="user-role">admin@kidkids.kr</div>
+        <div class="user-role">****@****.***</div>
       </div>
     </div>
   </div>
@@ -292,9 +299,9 @@ tbody tr.row-sel { background:#F0F4FF; }
 <main class="main">
   <header class="topbar">
     <div class="breadcrumb">
-      <span>회원/권한관리</span>
+      <span>회원/승인관리</span>
       <span class="breadcrumb-sep">›</span>
-      <span class="breadcrumb-current">가입/승인관리</span>
+      <span class="breadcrumb-current">가입 승인 관리</span>
     </div>
     <div class="topbar-actions">
       <button class="icon-btn">
@@ -316,29 +323,23 @@ tbody tr.row-sel { background:#F0F4FF; }
   <div class="content">
     <!-- KPI -->
     <div class="kpi-grid">
-      <div class="kpi-card">
+      <div class="kpi-card" data-kpi="all" onclick="filterByKpi('all')">
         <div class="kpi-top-bar" style="background:#4361EE"></div>
         <div class="kpi-label">승인 신청 수</div>
-        <div class="kpi-num">36</div>
-        <div class="kpi-trend">
-          <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7 7 7"/></svg>12
-        </div>
+        <div class="kpi-num" id="kpiAll">0</div>
+        <div class="kpi-trend" id="kpiAllTrend">—</div>
       </div>
-      <div class="kpi-card">
+      <div class="kpi-card" data-kpi="pending" onclick="filterByKpi('pending')">
         <div class="kpi-top-bar" style="background:#EF4444"></div>
         <div class="kpi-label">승인 대기 수</div>
-        <div class="kpi-num" style="color:#EF4444">12</div>
-        <div class="kpi-trend">
-          <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7 7 7"/></svg>12
-        </div>
+        <div class="kpi-num" id="kpiPending" style="color:#EF4444">0</div>
+        <div class="kpi-trend" id="kpiPendingTrend">—</div>
       </div>
-      <div class="kpi-card">
+      <div class="kpi-card" data-kpi="pass" onclick="filterByKpi('pass')">
         <div class="kpi-top-bar" style="background:#10B981"></div>
-        <div class="kpi-label">초대장 PASS</div>
-        <div class="kpi-num" style="color:#10B981">24</div>
-        <div class="kpi-trend">
-          <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7 7 7"/></svg>12
-        </div>
+        <div class="kpi-label">초대장 신청 수</div>
+        <div class="kpi-num" id="kpiPass" style="color:#10B981">0</div>
+        <div class="kpi-trend" id="kpiPassTrend">—</div>
       </div>
     </div>
 
@@ -375,7 +376,7 @@ tbody tr.row-sel { background:#F0F4FF; }
         </select>
       </div>
       <div class="search-wrap">
-        <input class="search-inp" id="fSearch" placeholder="검색어" onkeydown="if(event.key==='Enter')applyFilter()">
+        <input class="search-inp" id="fSearch" placeholder="검색어" maxlength="50" onkeydown="if(event.key==='Enter')applyFilter()">
         <button class="search-btn" onclick="applyFilter()">
           <svg width="14" height="14" fill="none" stroke="#fff" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" stroke-width="2.2"/><path stroke-linecap="round" stroke-width="2.2" d="M21 21l-4.35-4.35"/></svg>
         </button>
@@ -393,7 +394,7 @@ tbody tr.row-sel { background:#F0F4FF; }
         <table>
           <thead>
             <tr>
-              <th><input type="checkbox" id="chkAll" onchange="toggleAll(this)" style="cursor:pointer"></th>
+              <th><input type="checkbox" id="chkAll" onchange="toggleAll(this)"></th>
               <th>승인상태</th><th>사용자 유형</th><th>성명</th><th>기관명</th><th>기관유형</th>
               <th>소속반명</th><th>역할</th><th>가입경로</th><th>로그인 수단</th>
               <th style="text-align:center">초대장</th><th>가입승인 요청일</th><th>승인일</th><th>관리</th>
@@ -403,8 +404,8 @@ tbody tr.row-sel { background:#F0F4FF; }
         </table>
       </div>
       <div class="tbl-note">
-        · 승인/거절은 "승인대기" 상태에서만 노출되며, "승인취소" 버튼은 승인을 완료한 건을 승인상태=승인완료로 필터했을 때만 노출됨.<br>
-        · 거절/승인취소 처리된 건은 이 화면에서 수정 불가. 상태/이력 관리 화면에서 처리 로그인 확인 가능.
+        · 승인/거절은 승인대기 건에서만, 승인취소는 취소 가능한 승인완료 건에서만 처리할 수 있습니다.<br>
+        · 거절·승인취소 처리된 건은 이 화면에서 수정할 수 없으며, 처리 이력은 로그 관리에서 확인합니다.
       </div>
     </div>
   </div>
@@ -440,15 +441,54 @@ tbody tr.row-sel { background:#F0F4FF; }
 
 <script>
 const ROWS = [
-  { status:'pending',  type:'teacher', name:'김김김', org:'키드키즈',         orgType:'유치원',   cls:'꽃잎반(2세)',                    role:'담임교사', route:'기존통합회원', login:'통합ID',     inv:false, reqDate:'2025-11-30 11:00', approvedDate:'',                canCancel:false, av:'#4361EE,#7C3AED', vc:'김', phone:'010-1234-5678', email:'kimkim@gmail.com',  gender:'여자', birth:'1990.03.14', guardian:'—',    conn:1 },
-  { status:'approved', type:'parent',  name:'나에리', org:'새마을',           orgType:'어린이집', cls:'김하윤(200101)·새빛반(2세)',      role:'엄마',     route:'초대장',       login:'SNS-카카오', inv:true,  reqDate:'2025-12-01 15:32', approvedDate:'2025-12-01 15:32', canCancel:true,  av:'#F59E0B,#EF4444', vc:'나', phone:'010-2345-6789', email:'naeri@kakao.com',   gender:'여자', birth:'1988.06.20', guardian:'주계정', conn:2 },
-  { status:'approved', type:'parent',  name:'나에리', org:'한울우리집세바탕', orgType:'어린이집', cls:'김하윤(200101)·새빛반(2세)',      role:'엄마',     route:'직접가입',     login:'SNS-네이버', inv:false, reqDate:'2025-12-01 15:32', approvedDate:'2025-12-01 15:32', canCancel:true,  av:'#10B981,#3B82F6', vc:'나', phone:'010-3456-7890', email:'naeri2@naver.com',  gender:'여자', birth:'1988.06.20', guardian:'주계정', conn:2 },
-  { status:'approved', type:'teacher', name:'차온우', org:'사랑이꽃피는우리마을', orgType:'어린이집', cls:'나무반(2세)',                role:'보조교사', route:'초대장',       login:'통합ID',     inv:true,  reqDate:'2025-12-01 15:32', approvedDate:'2025-12-01 15:32', canCancel:false, av:'#06B6D4,#0EA5E9', vc:'차', phone:'010-4567-8901', email:'cha@gmail.com',     gender:'남자', birth:'1992.11.08', guardian:'—',    conn:1 },
-  { status:'approved', type:'parent',  name:'나에리', org:'새마을',           orgType:'어린이집', cls:'김지윤(190304)·사랑반(3세)',      role:'엄마',     route:'초대장',       login:'SNS-구글',  inv:true,  reqDate:'2025-12-01 15:32', approvedDate:'2025-12-01 15:32', canCancel:true,  av:'#EC4899,#F43F5E', vc:'나', phone:'010-5678-9012', email:'naeri3@google.com', gender:'여자', birth:'1985.04.12', guardian:'주계정', conn:1 },
-  { status:'rejected', type:'parent',  name:'이하린', org:'행복',             orgType:'유치원',   cls:'구름반(4세)',                    role:'엄마',     route:'초대장',       login:'SNS-카카오', inv:true,  reqDate:'2025-12-01 15:32', approvedDate:'2025-12-01 15:32', canCancel:false, av:'#8B5CF6,#A78BFA', vc:'이', phone:'010-6789-0123', email:'lee@kakao.com',     gender:'여자', birth:'1989.09.30', guardian:'주계정', conn:2 },
+  { status:'pending',  type:'teacher', name:'김김김', org:'키드키즈',         orgType:'유치원',   cls:'꽃잎반(2세)',                    role:'담임교사', route:'기존통합회원', login:'통합ID',     inv:false, reqDate:'2025-11-30 11:00', approvedDate:'',                canCancel:false, av:'#4361EE,#7C3AED', vc:'김', phone:'010-****-****', email:'****@****.***',  gender:'여자', birth:'1990.03.14', guardian:'—',    conn:1 },
+  { status:'approved', type:'parent',  name:'나에리', org:'새마을',           orgType:'어린이집', cls:'김하윤(200101)·새빛반(2세)',      role:'엄마',     route:'초대장',       login:'SNS-카카오', inv:true,  reqDate:'2025-12-01 15:32', approvedDate:'2025-12-02 09:10', canCancel:true,  av:'#F59E0B,#EF4444', vc:'나', phone:'010-****-****', email:'****@****.***',   gender:'여자', birth:'1988.06.20', guardian:'주계정', conn:2 },
+  { status:'approved', type:'parent',  name:'나에리', org:'한울우리집세바탕', orgType:'어린이집', cls:'김하윤(200101)·새빛반(2세)',      role:'엄마',     route:'직접가입',     login:'SNS-네이버', inv:false, reqDate:'2025-12-01 15:32', approvedDate:'2025-12-01 15:32', canCancel:true,  av:'#10B981,#3B82F6', vc:'나', phone:'010-****-****', email:'****@****.***',  gender:'여자', birth:'1988.06.20', guardian:'주계정', conn:2 },
+  { status:'approved', type:'teacher', name:'차온우', org:'사랑이꽃피는우리마을', orgType:'어린이집', cls:'나무반(2세)',                role:'보조교사', route:'초대장',       login:'통합ID',     inv:true,  reqDate:'2025-12-01 15:32', approvedDate:'2025-12-02 09:20', canCancel:false, av:'#06B6D4,#0EA5E9', vc:'차', phone:'010-****-****', email:'****@****.***',     gender:'남자', birth:'1992.11.08', guardian:'—',    conn:1 },
+  { status:'approved', type:'parent',  name:'나에리', org:'새마을',           orgType:'어린이집', cls:'김지윤(190304)·사랑반(3세)',      role:'엄마',     route:'초대장',       login:'SNS-구글',  inv:true,  reqDate:'2025-12-01 15:32', approvedDate:'2025-12-02 09:30', canCancel:true,  av:'#EC4899,#F43F5E', vc:'나', phone:'010-****-****', email:'****@****.***', gender:'여자', birth:'1985.04.12', guardian:'주계정', conn:1 },
+  { status:'rejected', type:'parent',  name:'이하린', org:'행복',             orgType:'유치원',   cls:'구름반(4세)',                    role:'엄마',     route:'초대장',       login:'SNS-카카오', inv:true,  reqDate:'2025-12-01 15:32', approvedDate:'',                canCancel:false, av:'#8B5CF6,#A78BFA', vc:'이', phone:'010-****-****', email:'****@****.***',     gender:'여자', birth:'1989.09.30', guardian:'주계정', conn:2 },
 ];
 
-let pendingAction=null, pendingIdx=null, curRows=[...ROWS];
+/* 가라데이터 추가: KPI(승인 신청 수·승인 대기 수·초대장 신청 수)가 모두 확인되도록 접수일을 오늘/어제 기준으로 생성 */
+(function(){
+  const p=n=>String(n).padStart(2,'0'), d0=new Date(), d1=new Date(); d1.setDate(d1.getDate()-1);
+  const ds=d=>d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+  const T=ds(d0), Y=ds(d1);
+  const mk=(day,hm,o)=>Object.assign({status:'pending',approvedDate:'',canCancel:false,inv:o.route==='초대장',guardian:o.type==='parent'?'주계정':'—',conn:1,reqDate:day+' '+hm,vc:o.name[0],gender:'여자',birth:'1990.01.01',av:'#4361EE,#7C3AED'},o);
+  const add=[
+    mk(T,'09:05',{type:'parent', name:'박서윤',org:'새마을',orgType:'어린이집',cls:'박지우(210501)·새빛반(2세)',role:'엄마',route:'초대장',login:'SNS-카카오',phone:'010-****-****',email:'****@****.***',av:'#F59E0B,#EF4444'}),
+    mk(T,'09:40',{type:'parent', name:'최도윤',org:'키드키즈',orgType:'유치원',cls:'최하준(200815)·꽃잎반(2세)',role:'아빠',route:'초대장',login:'통합ID',phone:'010-****-****',email:'****@****.***',gender:'남자',av:'#10B981,#3B82F6'}),
+    mk(T,'10:12',{type:'teacher',name:'정하은',org:'한울우리집세바탕',orgType:'어린이집',cls:'햇살반(3세)',role:'담임교사',route:'초대장',login:'통합ID',phone:'010-****-****',email:'****@****.***',av:'#06B6D4,#0EA5E9'}),
+    mk(T,'10:48',{type:'parent', name:'오지안',org:'행복',orgType:'유치원',cls:'오시우(210203)·구름반(4세)',role:'엄마',route:'초대장',login:'SNS-구글',phone:'010-****-****',email:'****@****.***',av:'#EC4899,#F43F5E'}),
+    mk(T,'11:20',{type:'parent', name:'윤서아',org:'새마을',orgType:'어린이집',cls:'윤하람(210711)·사랑반(3세)',role:'엄마',route:'초대장',login:'SNS-네이버',phone:'010-****-****',email:'****@****.***',av:'#8B5CF6,#A78BFA'}),
+    mk(T,'11:35',{type:'teacher',name:'한지호',org:'키드키즈',orgType:'유치원',cls:'별빛반(5세)',role:'보조교사',route:'직접가입',login:'통합ID',phone:'010-****-****',email:'****@****.***',gender:'남자'}),
+    mk(T,'13:02',{type:'parent', name:'강민서',org:'사랑이꽃피는우리마을',orgType:'어린이집',cls:'강유찬(200920)·나무반(2세)',role:'엄마',route:'직접가입',login:'SNS-카카오',phone:'010-****-****',email:'****@****.***',av:'#F59E0B,#EF4444'}),
+    mk(T,'14:18',{type:'teacher',name:'송예린',org:'한울우리집세바탕',orgType:'어린이집',cls:'무지개반(4세)',role:'담임교사',route:'기존통합회원',login:'통합ID',phone:'010-****-****',email:'****@****.***'}),
+    mk(T,'15:44',{status:'rejected',type:'parent',name:'임수현',org:'행복',orgType:'유치원',cls:'임도하(200612)·구름반(4세)',role:'아빠',route:'직접가입',login:'SNS-구글',phone:'010-****-****',email:'****@****.***',gender:'남자'}),
+    mk(Y,'16:10',{status:'approved',approvedDate:Y+' 17:40',canCancel:true, type:'parent', name:'배소율',org:'새마을',orgType:'어린이집',cls:'배이안(210310)·새빛반(2세)',role:'엄마',route:'초대장',login:'SNS-네이버',phone:'010-****-****',email:'****@****.***'}),
+    mk(Y,'17:25',{type:'parent', name:'조하준',org:'키드키즈',orgType:'유치원',cls:'조서연(200405)·꽃잎반(2세)',role:'아빠',route:'직접가입',login:'통합ID',phone:'010-****-****',email:'****@****.***',gender:'남자'}),
+    mk(Y,'18:03',{status:'approved',approvedDate:Y+' 18:50',canCancel:false,type:'teacher',name:'신유나',org:'사랑이꽃피는우리마을',orgType:'어린이집',cls:'나무반(2세)',role:'보조교사',route:'초대장',login:'통합ID',phone:'010-****-****',email:'****@****.***'})
+  ];
+  add.forEach(r=>ROWS.push(r));
+})();
+
+/* 초대장 가입도 자동승인 없이 승인대기로 접수하며, 승인은 관리자가 처리 */
+ROWS.forEach(r=>{ r.history=[]; });
+
+let pendingAction=null, pendingIdx=null, pendingBulk=null, curRows=[...ROWS], kpiKey='';
+const pad2=n=>String(n).padStart(2,'0');
+const dayStr=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const nowStr=()=>{ const d=new Date(); return dayStr(d)+' '+pad2(d.getHours())+':'+pad2(d.getMinutes()); };   // YYYY-MM-DD HH:mm (24시간)
+const todayKey=()=>dayStr(new Date());
+const yesterdayKey=()=>{ const d=new Date(); d.setDate(d.getDate()-1); return dayStr(d); };
+const reqDay=r=>String(r.reqDate||'').slice(0,10);
+/* 현재 승인일: 승인완료 건만 표시, 승인거절(거절·승인취소)은 —. 과거 처리 이력은 r.history 에 별도 보존 */
+const curApproved=r=>r.status==='approved'?(r.approvedDate||'—'):'—';
+const KPI_PRED={
+  all:    r=>reqDay(r)===todayKey(),                        // 승인 신청 수: 오늘 접수 건(상태 무관)
+  pending:r=>r.status==='pending',                           // 승인 대기 수: 현재 승인대기 전체
+  pass:   r=>reqDay(r)===todayKey() && r.route==='초대장'     // 초대장 신청 수: 오늘 접수된 초대장 신청(상태 무관)
+};
 
 const stBadge = {
   pending: '<span class="sbadge s-pending"><span class="sdot"></span>승인대기</span>',
@@ -462,6 +502,19 @@ const tBadge = {
 };
 const rClass = { '기존통합회원':'r-legacy','초대장':'r-invite','직접가입':'r-direct' };
 
+/* 승인취소불가 안내: 정의된 사유(r.cancelReason)가 있으면 그대로, 없으면 사유 미확정 안내만 표시(사유를 임의로 만들지 않음) */
+function showCcTip(btn,i){
+  let t=document.getElementById('ccTip');
+  if(!t){ t=document.createElement('div'); t.id='ccTip'; document.body.appendChild(t); }
+  const r=ROWS[i]||{};
+  t.textContent=r.cancelReason || '이 건은 승인취소를 할 수 없습니다. 상세 불가 사유는 기준 확정 후 안내됩니다.';
+  t.style.display='block';
+  const b=btn.getBoundingClientRect(), w=t.offsetWidth;
+  t.style.left=Math.max(8,Math.min(innerWidth-w-8,b.left+b.width/2-w/2))+'px';
+  t.style.top=(b.top-t.offsetHeight-8>8?b.top-t.offsetHeight-8:b.bottom+8)+'px';
+}
+function hideCcTip(){ const t=document.getElementById('ccTip'); if(t) t.style.display='none'; }
+document.addEventListener('click',hideCcTip);
 function buildRow(r,i){
   let mgmt='';
   if(r.status==='pending'){
@@ -469,12 +522,12 @@ function buildRow(r,i){
   } else if(r.status==='approved' && r.canCancel){
     mgmt=`<button class="act-cancel-btn" onclick="openCm('cancel',${i})">승인취소</button>`;
   } else if(r.status==='approved'){
-    mgmt=`<span class="act-none">승인취소불가</span>`;
+    mgmt=`<span class="act-none">승인취소불가</span><button type="button" class="cc-info" aria-label="승인취소 불가 사유 안내" onmouseenter="showCcTip(this,${i})" onmouseleave="hideCcTip()" onfocus="showCcTip(this,${i})" onblur="hideCcTip()" onclick="event.stopPropagation();showCcTip(this,${i})">i</button>`;
   } else {
     mgmt=`<span class="act-none">—</span>`;
   }
   return `<tr id="row-${i}" class="${r._sel?'row-sel':''}">
-    <td><input type="checkbox" class="row-chk" ${r._sel?'checked':''} onchange="toggleRow(this,${i})" style="cursor:pointer"></td>
+    <td><input type="checkbox" class="row-chk" ${r._sel?'checked':''} ${isLocked(r)?'disabled title="다른 승인상태의 건은 함께 선택할 수 없습니다."':''} onchange="toggleRow(this,${i})"></td>
     <td>${stBadge[r.status]||''}</td>
     <td>${tBadge[r.type]||r.type}</td>
     <td><a class="name-link" onclick="openDetail(${i})">${r.name}</a></td>
@@ -485,22 +538,79 @@ function buildRow(r,i){
     <td style="font-size:12.5px">${r.login}</td>
     <td style="text-align:center">${r.inv?'<span class="inv-o">O</span>':'<span class="inv-x">X</span>'}</td>
     <td style="font-family:'JetBrains Mono',monospace;font-size:12px">${r.reqDate}</td>
-    <td style="font-family:'JetBrains Mono',monospace;font-size:12px">${r.approvedDate||'—'}</td>
+    <td style="font-family:'JetBrains Mono',monospace;font-size:12px">${curApproved(r)}</td>
     <td>${mgmt}</td>
   </tr>`;
 }
 
-function renderTable(data){ document.getElementById('tbody').innerHTML = data.length ? data.map(r=>buildRow(r,ROWS.indexOf(r))).join('') : '<tr><td colspan="14" style="text-align:center;padding:36px;color:var(--text-muted)">검색 결과가 없습니다.</td></tr>'; }
+function renderTable(data){ document.getElementById('tbody').innerHTML = data.length ? data.map(r=>buildRow(r,ROWS.indexOf(r))).join('') : '<tr><td colspan="14" style="text-align:center;padding:36px;color:var(--text-muted)">검색 결과가 없습니다.</td></tr>'; syncChkAll(); }
 
-function applyFilter(){
+/* 필터 적용. 사용자가 드롭다운·검색을 직접 바꾼 경우(fromKpi=false)는 KPI 전용 조건을 해제하고, 승인대기만 선택된 경우에만 '승인 대기 수' 카드로 인식 */
+function applyFilter(fromKpi){
   const st=document.getElementById('fStatus').value, tp=document.getElementById('fType').value,
         rt=document.getElementById('fRoute').value,  q=document.getElementById('fSearch').value.trim().toLowerCase();
-  curRows=ROWS.filter(r=>(!st||r.status===st)&&(!tp||r.type===tp)&&(!rt||r.route===rt)&&(!q||r.name.toLowerCase().includes(q)||r.org.toLowerCase().includes(q)));
+  if(fromKpi!==true) kpiKey = (!tp && !q && st==='pending' && !rt) ? 'pending' : '';
+  const extra = (kpiKey==='all'||kpiKey==='pass') ? KPI_PRED[kpiKey] : null;
+  ROWS.forEach(r=>r._sel=false);                                      // 검색·필터·KPI 변경 및 처리 후 체크 선택 초기화
+  curRows=ROWS.filter(r=>(!st||r.status===st)&&(!tp||r.type===tp)&&(!rt||r.route===rt)&&(!q||r.name.toLowerCase().includes(q)||r.org.toLowerCase().includes(q))&&(!extra||extra(r)));
   renderTable(curRows);
+  renderKpi();
 }
 
-function toggleAll(cb){ ROWS.forEach(r=>r._sel=cb.checked); renderTable(curRows); }
-function toggleRow(cb,i){ ROWS[i]._sel=cb.checked; document.getElementById('row-'+i).classList.toggle('row-sel',cb.checked); }
+/* KPI 숫자: 화면 데이터(ROWS) 기준 계산. 클릭 시 카드 숫자와 같은 조건으로 목록 조회 */
+function renderKpi(){
+  const cnt={ all:ROWS.filter(KPI_PRED.all).length, pending:ROWS.filter(KPI_PRED.pending).length, pass:ROWS.filter(KPI_PRED.pass).length };
+  const y=yesterdayKey();
+  const prev={ all:ROWS.filter(r=>reqDay(r)===y).length, pass:ROWS.filter(r=>reqDay(r)===y && r.route==='초대장').length, pending:null };   // 승인 대기 수 전일 잔량은 이력 데이터 없어 산정 불가
+  const set=(key,id,tid)=>{
+    document.getElementById(id).textContent=cnt[key].toLocaleString('ko-KR');
+    const t=document.getElementById(tid), p=prev[key];
+    if(p===null||p===undefined||cnt[key]-p===0){ t.innerHTML='—'; return; }
+    const d=cnt[key]-p;
+    t.innerHTML = d>0 ? '<svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7 7 7"/></svg>'+d : '▼'+Math.abs(d);
+  };
+  set('all','kpiAll','kpiAllTrend'); set('pending','kpiPending','kpiPendingTrend'); set('pass','kpiPass','kpiPassTrend');
+  document.querySelectorAll('.kpi-card').forEach(c=>c.classList.toggle('active-filter', c.dataset.kpi===kpiKey));
+}
+
+/* KPI 카드 클릭 → 카드 숫자와 같은 조건으로 목록 조회, 기존 검색·유형 조건은 초기화 */
+function filterByKpi(key){
+  document.getElementById('fStatus').value = key==='pending' ? 'pending' : '';
+  document.getElementById('fType').value = '';
+  document.getElementById('fRoute').value = key==='pass' ? '초대장' : '';
+  document.getElementById('fSearch').value = '';
+  kpiKey = key;
+  applyFilter(true);
+}
+
+/* 일괄 선택 규칙: 최초 선택한 승인상태 하나만 함께 선택. 처리 가능 = 승인대기, 또는 취소 가능한 승인완료 */
+const isProcessable=r=>r.status==='pending'||(r.status==='approved'&&r.canCancel);
+const selStatus=()=>{ const f=ROWS.find(r=>r._sel); return f?f.status:''; };
+const isLocked=r=>{ const st=selStatus(); return !!st && r.status!==st; };
+/* 전체 선택 대상: 선택 중인 상태(없으면 목록에서 가장 위의 처리 가능 건 상태)의 처리 가능 건 */
+function allTargets(){
+  const st=selStatus() || (curRows.find(isProcessable)||{}).status;
+  return curRows.filter(r=>r.status===st && isProcessable(r));
+}
+function syncChkAll(){
+  const c=document.getElementById('chkAll'); if(!c) return;
+  const t=allTargets(), sel=curRows.filter(r=>r._sel);
+  const full=t.length>0 && t.every(r=>r._sel) && sel.length===t.length;
+  c.checked=full; c.indeterminate=!full && sel.length>0;
+  c.disabled=!t.length && !sel.length;
+  c.title=c.disabled?'처리 가능한 건이 없습니다.':'';
+}
+function toggleAll(cb){                                              // 현재 표시된 행만 대상
+  const t=allTargets();
+  if(cb.checked && !t.length){ showToast('선택한 승인상태에는 처리 가능한 건이 없습니다.',false); syncChkAll(); return; }
+  const on=cb.checked;
+  curRows.forEach(r=>r._sel=on && t.includes(r));
+  renderTable(curRows);
+}
+function toggleRow(cb,i){
+  if(cb.checked && isLocked(ROWS[i])){ cb.checked=false; return; }
+  ROWS[i]._sel=cb.checked; renderTable(curRows);
+}
 function handleSel(sel,i){ const v=sel.value; if(!v)return; openCm(v,i); sel.value=''; }
 
 function openDetail(i){
@@ -592,7 +702,7 @@ function openDetail(i){
         </div>
         <div class="dp-field">
           <div class="dp-label">승인일</div>
-          <div class="dp-val" style="font-family:'JetBrains Mono',monospace;font-size:12px">${r.approvedDate||'—'}</div>
+          <div class="dp-val" style="font-family:'JetBrains Mono',monospace;font-size:12px">${curApproved(r)}</div>
         </div>
         <div class="dp-field">
           <div class="dp-label">초대장</div>
@@ -618,7 +728,7 @@ function openDetail(i){
 function closeDetail(){ document.getElementById('dpOverlay').classList.remove('show'); }
 
 function openCm(action,i){
-  pendingAction=action; pendingIdx=i;
+  pendingAction=action; pendingIdx=i; pendingBulk=null;
   const r=ROWS[i];
   const cfg={
     approve:{iconBg:'#D1FAE5',icon:'✅',title:`"${r.name}" 님을 승인하시겠습니까?`,desc:`승인 처리 후 해당 회원은 서비스를 정상 이용할 수 있습니다.<br>상태가 <b>승인완료</b>로 변경되며 승인일이 기록됩니다.`,okCls:'cm-ok-approve',okTxt:'승인 처리'},
@@ -631,31 +741,61 @@ function openCm(action,i){
   document.getElementById('cmTitle').textContent=c.title;
   document.getElementById('cmDesc').innerHTML=c.desc;
   const ok=document.getElementById('cmOk'); ok.className='cm-btn '+c.okCls; ok.textContent=c.okTxt;
+  document.getElementById('cmOk').disabled=false;
   document.getElementById('cmOverlay').classList.add('show');
 }
-function closeCm(){ document.getElementById('cmOverlay').classList.remove('show'); }
+function closeCm(){ document.getElementById('cmOverlay').classList.remove('show'); pendingAction=null; pendingBulk=null; }
 
-function execAction(){
-  const r=ROWS[pendingIdx];
-  const now=new Date().toLocaleString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(/\. /g,'-').replace('.','');
-  if(pendingAction==='approve'){ r.status='approved'; r.approvedDate=now; r.canCancel=true; showToast(r.name+' 님 승인 완료'); }
-  else if(pendingAction==='reject'){ r.status='rejected'; r.approvedDate=now; r.canCancel=false; showToast(r.name+' 님 거절 처리 완료'); }
-  else if(pendingAction==='cancel'){ r.status='rejected'; r.canCancel=false; showToast(r.name+' 님 승인 취소 완료'); }
-  closeCm(); applyFilter();
+const CAN={ approve:r=>r.status==='pending', reject:r=>r.status==='pending', cancel:r=>r.status==='approved'&&r.canCancel };
+/* 상태 전이. 승인=승인완료+승인일 기록 / 거절=승인거절 / 승인취소=승인거절+현재 승인일 비움(과거 승인일은 history 에 보존) */
+function applyTransition(r,action,at){
+  const from=r.status, prevApproved=r.approvedDate||'';
+  if(action==='approve'){ r.status='approved'; r.approvedDate=at; r.canCancel=true; }
+  else if(action==='reject'){ r.status='rejected'; r.approvedDate=''; r.canCancel=false; }
+  else if(action==='cancel'){ r.status='rejected'; r.approvedDate=''; r.canCancel=false; }
+  r.history.unshift({ at, action, from, to:r.status, by:'슈퍼 관리자', prevApprovedDate: action==='cancel'?prevApproved:'' });
 }
 
+function execAction(){                                           // 처리 후 applyFilter(true): 현재 KPI 조회 조건 유지
+  if(!pendingAction) return;                                    // 중복 클릭 방지: 한 번 실행하면 즉시 해제
+  const action=pendingAction, bulk=pendingBulk, idx=pendingIdx;
+  pendingAction=null; pendingBulk=null;
+  document.getElementById('cmOk').disabled=true;
+  const at=nowStr();
+  if(bulk){
+    const done=bulk.rows.filter(r=>CAN[action](r));            // 확인 시점에 다시 검증
+    done.forEach(r=>applyTransition(r,action,at));
+    const skipped=bulk.total-done.length, lb={approve:'승인',reject:'거절',cancel:'승인취소'}[action];
+    closeCm(); applyFilter(true);
+    if(!done.length) showToast('처리할 수 있는 건이 없습니다.',false);
+    else showToast(done.length+'건 '+lb+' 처리 완료'+(skipped?' ('+skipped+'건 제외)':''));
+    return;
+  }
+  const r=ROWS[idx];
+  if(!CAN[action](r)){                                          // 이미 처리됐거나 처리 불가
+    closeCm(); applyFilter(true); showToast('이미 처리되었거나 처리할 수 없는 신청입니다. 목록을 새로고침합니다.',false); return;
+  }
+  applyTransition(r,action,at);
+  showToast(r.name+' 님 '+{approve:'승인 완료',reject:'거절 처리 완료',cancel:'승인 취소 완료'}[action]);
+  closeCm(); applyFilter(true);
+}
+
+/* 일괄 처리: 선택 건 중 처리 가능한 건만 확인 모달로 안내 후 반영. 처리 대상이 없으면 완료 토스트 없이 경고만 표시 */
 function bulkAction(action){
   const sel=ROWS.filter(r=>r._sel);
   if(!sel.length){ showToast('선택된 항목이 없습니다.',false); return; }
-  sel.forEach(r=>{
-    if(action==='approve'&&r.status==='pending'){ r.status='approved'; r.canCancel=true; r.approvedDate='2025-12-10 09:00'; }
-    else if(action==='reject'&&r.status==='pending'){ r.status='rejected'; r.approvedDate='2025-12-10 09:00'; }
-    else if(action==='cancel'&&r.status==='approved'&&r.canCancel){ r.status='rejected'; r.canCancel=false; }
-    r._sel=false;
-  });
-  const lb={approve:'승인',reject:'거절',cancel:'승인취소'};
-  showToast(sel.length+'건 '+lb[action]+' 처리 완료');
-  applyFilter();
+  const rows=sel.filter(CAN[action]);
+  if(!rows.length){ showToast('선택한 항목 중 처리할 수 있는 건이 없습니다.',false); return; }
+  const lb={approve:'승인',reject:'거절',cancel:'승인취소'}[action], skipped=sel.length-rows.length;
+  const base={ approve:{iconBg:'#D1FAE5',icon:'✅',okCls:'cm-ok-approve',okTxt:'승인 처리'},
+               reject: {iconBg:'#FEE2E2',icon:'❌',okCls:'cm-ok-reject', okTxt:'거절 처리'},
+               cancel: {iconBg:'#FEF3C7',icon:'⚠️',okCls:'cm-ok-reject', okTxt:'승인 취소'} }[action];
+  pendingAction=action; pendingIdx=null; pendingBulk={rows,total:sel.length};
+  document.getElementById('cmIcon').textContent=base.icon; document.getElementById('cmIcon').style.background=base.iconBg;
+  document.getElementById('cmTitle').textContent='선택한 '+sel.length+'건을 '+lb+'하시겠습니까?';
+  document.getElementById('cmDesc').innerHTML = skipped ? '처리 가능한 '+rows.length+'건만 반영되고, 조건에 맞지 않는 '+skipped+'건은 제외됩니다.' : '처리 가능한 '+rows.length+'건이 반영됩니다.';
+  const ok=document.getElementById('cmOk'); ok.className='cm-btn '+base.okCls; ok.textContent=base.okTxt; ok.disabled=false;
+  document.getElementById('cmOverlay').classList.add('show');
 }
 
 function showToast(msg,ok=true){
@@ -668,6 +808,11 @@ function showToast(msg,ok=true){
 window.addEventListener('DOMContentLoaded',()=>{
   document.getElementById('fStatus').value='pending';
   applyFilter();
+});
+document.addEventListener('keydown',e=>{                         // Esc: 확인 모달 → 상세 패널 순으로 닫기
+  if(e.key!=='Escape') return;
+  if(document.getElementById('cmOverlay').classList.contains('show')){ closeCm(); return; }
+  if(document.getElementById('dpOverlay').classList.contains('show')) closeDetail();
 });
 
 function toggleSubNav(el, subId) {

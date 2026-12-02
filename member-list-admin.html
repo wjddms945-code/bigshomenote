@@ -752,7 +752,10 @@ tr.row-sel td { background: #EEF1FD; }
 .dpage-breadcrumb a { color: var(--text-secondary); cursor: pointer; text-decoration: none; }
 .dpage-breadcrumb a:hover { color: var(--accent-primary); }
 .dpage-breadcrumb .cur { color: var(--text-primary); font-weight: 600; }
-.dpage-actions { margin-left: auto; display: flex; gap: 8px; }
+.dpage-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.dpa-restore { background: #4361EE; color: #fff; }
+.dpa-restore:hover { background: #3651D4; }
+.dpa-remain { font-size: 12.5px; font-weight: 600; color: #6B7280; margin-right: 2px; white-space: nowrap; }
 
 /* 상세페이지 액션 버튼 */
 .dpa-btn {
@@ -1029,6 +1032,15 @@ tr.row-sel td { background: #EEF1FD; }
 .memo-hist-item { background: #F9FAFB; border: 1px solid #F3F4F6; border-radius: 8px; padding: 10px 12px; }
 .memo-hist-meta { font-size: 11px; color: #9CA3AF; margin-bottom: 4px; }
 .memo-hist-text { font-size: 12.5px; color: #374151; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.memo-hist-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.memo-hist-head .memo-hist-meta { margin-bottom: 0; }
+.memo-act { display: flex; gap: 2px; flex-shrink: 0; }
+.memo-act button { background: none; border: none; padding: 2px 6px; font-size: 11px; font-weight: 600; color: #6B7280; cursor: pointer; font-family: inherit; border-radius: 4px; }
+.memo-act button:hover { background: #E5E7EB; color: #1A1D2E; }
+.memo-act button.del:hover { background: #FEE2E2; color: #DC2626; }
+.memo-edit-ta { width: 100%; min-height: 64px; padding: 8px 10px; border: 1px solid #D1D5DB; border-radius: 6px; font: inherit; font-size: 12.5px; line-height: 1.6; resize: vertical; box-sizing: border-box; }
+.memo-edit-ta:focus { outline: none; border-color: #4361EE; box-shadow: 0 0 0 3px rgba(67,97,238,.1); }
+.memo-edit-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; font-size: 11px; color: #9CA3AF; }
 .memo-hist-empty { font-size: 12px; color: #9CA3AF; padding: 6px 0; }
 
 /* 상태 뱃지 (인라인) */
@@ -1086,7 +1098,7 @@ tr.row-sel td { background: #EEF1FD; }
 <div class="nav-sub" id="sub-org" style="display:none">
   <div class="nav-item" onclick="location.href='org-admin.html'" style="cursor:pointer">기관 조회</div>
   <div class="nav-item" onclick="location.href='org-admin.html#approval'" style="cursor:pointer">기관 승인 관리 <span class="nav-badge">5</span></div>
-  <div class="nav-item" onclick="location.href='org-admin.html#membership'" style="cursor:pointer">멤버십 관리</div>
+  <div class="nav-item" onclick="location.href='org-admin.html#membership'" style="cursor:pointer;opacity:0.55">멤버십관리(Ver2)</div>
   <div class="nav-item" onclick="var s=document.getElementById('sub-invite'),o=s.style.display==='block';s.style.display=o?'none':'block';this.querySelector('.nav-chevron').style.transform=o?'':'rotate(90deg)'" style="cursor:pointer">초대관리<svg class="nav-chevron" width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-left:auto;opacity:0.5;transition:transform 0.2s;flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg></div>
   <div id="sub-invite" style="display:none;background:rgba(0,0,0,0.12)">
     <div class="nav-item" onclick="location.href='service-invitation-admin.html'" style="cursor:pointer;padding-left:60px">서비스 초대관리</div>
@@ -1189,7 +1201,7 @@ tr.row-sel td { background: #EEF1FD; }
       <!-- 알림장 이용 회원 수 -->
       <div class="sum-card card-inuse" onclick="filterByCard('inuse')">
         <div class="sum-card-label">
-          <span class="dot-icon"></span>이용중 회원 수
+          <span class="dot-icon"></span>알림장 이용 회원 수
         </div>
         <div class="sum-card-num" id="kpiInuse">8,120</div>
         <div class="sum-card-footer">
@@ -1234,7 +1246,7 @@ tr.row-sel td { background: #EEF1FD; }
       <!-- 학부모 -->
       <div class="sum-card card-parent" onclick="filterByCard('parent')">
         <div class="sum-card-label">
-          <span class="dot-icon"></span>이용중 학부모
+          <span class="dot-icon"></span>학부모 수
         </div>
         <div class="sum-card-num" id="parentTotal">6,890</div>
         <div class="paid-breakdown">
@@ -1261,7 +1273,7 @@ tr.row-sel td { background: #EEF1FD; }
         </div>
         <div class="sum-card-num" id="kpiEnded">320</div>
         <div class="sum-card-footer" style="font-size:11px; color:var(--text-muted); line-height:1.4">
-          서비스 이용이 종료된 회원
+          알림장 서비스 종료 회원
         </div>
       </div>
 
@@ -1327,11 +1339,14 @@ tr.row-sel td { background: #EEF1FD; }
           </button>
         </div>
 
-        <div style="width:16px"></div>
-        <span class="f-label">탈퇴일</span>
-        <input type="date" class="f-select" id="fOutFrom" onchange="applyFilters()" style="min-width:0;padding:0 8px">
-        <span style="color:var(--text-muted)">~</span>
-        <input type="date" class="f-select" id="fOutTo" onchange="applyFilters()" style="min-width:0;padding:0 8px">
+        <!-- 탈퇴일: 상태가 '서비스탈퇴'일 때만 노출 -->
+        <div id="outDateWrap" style="display:none;align-items:center;gap:8px">
+          <div style="width:8px"></div>
+          <span class="f-label">탈퇴일</span>
+          <input type="date" class="f-select" id="fOutFrom" onchange="applyFilters()" style="min-width:0;padding:0 8px">
+          <span style="color:var(--text-muted)">~</span>
+          <input type="date" class="f-select" id="fOutTo" onchange="applyFilters()" style="min-width:0;padding:0 8px">
+        </div>
 
         <div style="margin-left:auto; display:flex; gap:8px">
           <button class="btn btn-secondary" onclick="resetFilter()" style="font-size:12px; padding:6px 12px">
@@ -1432,11 +1447,45 @@ tr.row-sel td { background: #EEF1FD; }
 <!-- Toast -->
 <div class="toast-wrap" id="toastWrap"></div>
 
+<div class="wd-overlay" id="viceModal">
+  <div class="wd-modal">
+    <div class="wd-title">부원장 권한 변경</div>
+    <div class="wd-target">대상: <b id="viceTarget"></b></div>
+    <div class="wd-label">현재 직책: <span id="viceCurrent" style="font-weight:500"></span></div>
+    <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="radio" name="viceOpt" value="on" onchange="syncViceModal()">부원장 권한 부여</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="radio" name="viceOpt" value="off" onchange="syncViceModal()">부원장 권한 해제</label>
+    </div>
+    <div id="viceChangeInfo" style="display:none;margin-top:14px;padding:10px 12px;background:#EEF1FD;border-radius:8px;font-size:12px;line-height:1.6;color:#3730A3">변경 후 직책: <b id="viceAfter"></b><br>이 기관에만 적용되며, 저장하면 해당 기관의 관리 기능 접근 권한에 반영됩니다. 변경자·일시·변경 전후 상태가 기록됩니다.</div>
+    <div class="wd-actions">
+      <button class="btn btn-secondary" onclick="closeViceModal()">취소</button>
+      <button class="btn btn-primary" id="viceSaveBtn" onclick="submitVice()">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="wd-overlay" id="rsModal">
+  <div class="wd-modal">
+    <div class="wd-title">서비스 탈퇴 취소</div>
+    <div class="wd-target">대상: <b id="rsTarget"></b></div>
+    <div class="wd-target" id="rsLink" style="margin-top:2px"></div>
+    <div class="wd-info" style="background:#EEF1FD;color:#3730A3"><div style="font-weight:700">복구 기한: <span id="rsDeadline"></span> (<span id="rsRemain"></span>일 남음)</div>탈퇴를 취소하면 NEW 알림장 서비스를 다시 이용할 수 있습니다.<div id="rsExtra"></div></div>
+    <div class="wd-label">취소 사유 <span style="color:#DC2626">*</span></div>
+    <textarea class="wd-textarea" id="rsReason" maxlength="200" placeholder="사유를 10자 이상 입력해 주세요." oninput="document.getElementById('rsCount').textContent=this.value.length"></textarea>
+    <div class="wd-count"><span id="rsCount">0</span> / 200자</div>
+    <div class="wd-actions">
+      <button class="btn btn-secondary" onclick="closeRestore()">닫기</button>
+      <button class="btn btn-primary" onclick="submitRestore()">탈퇴 취소</button>
+    </div>
+  </div>
+</div>
+
 <div class="wd-overlay" id="wdModal">
   <div class="wd-modal">
     <div class="wd-title">서비스 탈퇴 처리</div>
     <div class="wd-target">대상: <b id="wdTarget"></b></div>
-    <div class="wd-info">탈퇴 처리하면 해당 회원은 알림장 서비스를 이용할 수 없으며, 처리 일시·사유·처리자가 기록됩니다.<span id="wdNote"> 학부모는 자녀의 졸업·퇴소 여부와 관계없이 계정 단위로 처리됩니다.</span><br>NEW 알림장 서비스 이용만 종료되며, 키드키즈 통합회원 계정 자체는 탈퇴되지 않습니다.<span id="wdFamNote"></span></div>
+    <div class="wd-target" id="wdLink" style="margin-top:2px"></div>
+    <div class="wd-info">탈퇴 처리 시 NEW 알림장 서비스를 이용할 수 없습니다. 키드키즈 통합회원 계정은 유지됩니다.<div id="wdExtra"></div></div>
     <div class="wd-label">탈퇴 사유 <span style="color:#DC2626">*</span></div>
     <textarea class="wd-textarea" id="wdReason" maxlength="200" placeholder="사유를 10자 이상 입력해 주세요." oninput="document.getElementById('wdCount').textContent=this.value.length"></textarea>
     <div class="wd-count"><span id="wdCount">0</span> / 200자</div>
@@ -1476,7 +1525,7 @@ const ROWS = [
   { status:'s-active', statusLabel:'이용중', type:'director', typeLabel:'기관장',
     guardian:'-', name:'홍기영', phone:'010-8287-1586',
     affiliMain:'행복 어린이집', affiliSub:'기관장',
-    conn:'-', role:'기관장', pos:'원장', route:'기존통합회원', login:'통합ID',
+    conn:'-', role:'기관장', pos:'원장', orgId:13, route:'기존통합회원', login:'통합ID',
     join:'2024-04-12', last:'2025-11-16',
     avatar:'#F59E0B,#F97316', avatarChar:'홍'
   },
@@ -1490,7 +1539,7 @@ const ROWS = [
   { status:'s-active', statusLabel:'이용중', type:'parent', typeLabel:'학부모',
     guardian:'가족계정', name:'송강', phone:'010-8514-5785',
     affiliMain:'기쁨 어린이집', affiliSub:'송중기(행복반·졸업) 외 1명',
-    conn:2, role:'아빠', pos:'-', route:'초대장', login:'SNS-카카오',
+    conn:2, role:'할아버지', gender:'남자', pos:'-', route:'초대장', login:'SNS-카카오',
     join:'2025-10-11', last:'2025-12-01',
     avatar:'#8B5CF6,#A78BFA', avatarChar:'송'
   },
@@ -1672,7 +1721,13 @@ function getFiltered() {
     return true;
   });
 }
-function applyFilters() { renderTable(getFiltered()); renderChips(); syncCards(); renderKpi(); }
+/* 탈퇴일 필터: 상태가 '서비스탈퇴'일 때만 노출, 다른 상태로 바꾸면 입력값 초기화 */
+function syncOutDate() {
+  const show = $('fStatus').value === 'ended';
+  $('outDateWrap').style.display = show ? 'flex' : 'none';
+  if (!show) { $('fOutFrom').value = ''; $('fOutTo').value = ''; }
+}
+function applyFilters() { syncOutDate(); renderTable(getFiltered()); renderChips(); syncCards(); renderKpi(); }
 
 /* 상단 카드: 현재 필터와 일치하는 카드를 강조 */
 function syncCards() {
@@ -1910,14 +1965,57 @@ function deriveTeacherClasses(r) {
   if (roles[1]) list.push({ name:'방과후반(3-5세)', role:roles[1] });
   return list;
 }
-function memoHistoryHtml(r) {
+/* 관리자 메모 수정·삭제: 작성자 본인(운영관리자 등) 또는 슈퍼관리자만 가능 */
+const CUR_ADMIN = { id: 'SUPER-ADMIN', name: '슈퍼 관리자', role: 'super' };   // 프로토타입 로그인 사용자. 운영 시 세션 사용자로 대체
+function canEditMemo(m) { return CUR_ADMIN.role === 'super' || m.byId === CUR_ADMIN.id; }
+let memoEditing = null;   // { i, id }
+function nowStr() { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+function memoHistoryHtml(r, i) {
   const list = r.memoHistory || [];
   if (!list.length) return '<div class="memo-hist-empty">등록된 메모가 없습니다.</div>';
-  return list.map(m => `
-    <div class="memo-hist-item">
-      <div class="memo-hist-meta">${m.at} · ${m.by}</div>
-      <div class="memo-hist-text">${escMemo(m.text)}</div>
-    </div>`).join('');
+  return list.map(m => {
+    if (!m.id) m.id = 'MEMO-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const editing = memoEditing && memoEditing.i === i && memoEditing.id === m.id;
+    const meta = m.at + ' · ' + m.by + (m.editedAt ? ' · 수정됨 ' + m.editedAt : '');
+    const acts = canEditMemo(m) && !editing
+      ? `<div class="memo-act"><button onclick="editDpMemo(${i},'${m.id}')">수정</button><button class="del" onclick="delDpMemo(${i},'${m.id}')">삭제</button></div>` : '';
+    const body = editing
+      ? `<textarea class="memo-edit-ta" id="memoEditTa" maxlength="500" oninput="document.getElementById('memoEditCnt').textContent=this.value.length">${escMemo(m.text)}</textarea>
+         <div class="memo-edit-foot"><span><span id="memoEditCnt">${m.text.length}</span> / 500자</span><span class="memo-act"><button onclick="cancelEditDpMemo(${i})">취소</button><button onclick="saveEditDpMemo(${i},'${m.id}')" style="color:#4361EE">저장</button></span></div>`
+      : `<div class="memo-hist-text">${escMemo(m.text)}</div>`;
+    return `<div class="memo-hist-item"><div class="memo-hist-head"><div class="memo-hist-meta">${meta}</div>${acts}</div>${body}</div>`;
+  }).join('');
+}
+function refreshMemo(i) {
+  const r = ROWS[i];
+  document.getElementById('dpMemoHist_' + i).innerHTML = memoHistoryHtml(r, i);
+  document.getElementById('dpMemoN_' + i).textContent = (r.memoHistory || []).length;
+}
+function findMemo(i, id) { return (ROWS[i].memoHistory || []).find(m => m.id === id); }
+function editDpMemo(i, id) {
+  const m = findMemo(i, id); if (!m) return;
+  if (!canEditMemo(m)) { showToast('작성자 본인 또는 슈퍼관리자만 수정할 수 있습니다.'); return; }
+  memoEditing = { i, id }; refreshMemo(i);
+  const ta = document.getElementById('memoEditTa'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+}
+function cancelEditDpMemo(i) { memoEditing = null; refreshMemo(i); }
+function saveEditDpMemo(i, id) {
+  const m = findMemo(i, id); if (!m) return;
+  if (!canEditMemo(m)) { showToast('작성자 본인 또는 슈퍼관리자만 수정할 수 있습니다.'); return; }
+  const val = document.getElementById('memoEditTa').value.trim();
+  if (!val) { showToast('메모 내용을 입력해 주세요.'); return; }
+  if (val !== m.text) { m.text = val; m.editedAt = nowStr(); m.editedBy = CUR_ADMIN.name; }
+  memoEditing = null; refreshMemo(i);
+  showToast('메모가 수정되었습니다.');
+}
+function delDpMemo(i, id) {
+  const r = ROWS[i], m = findMemo(i, id); if (!m) return;
+  if (!canEditMemo(m)) { showToast('작성자 본인 또는 슈퍼관리자만 삭제할 수 있습니다.'); return; }
+  if (!confirm('이 메모를 삭제하시겠습니까? 삭제한 메모는 복구할 수 없습니다.')) return;
+  r.memoHistory = r.memoHistory.filter(x => x.id !== id);
+  if (memoEditing && memoEditing.id === id) memoEditing = null;
+  refreshMemo(i);
+  showToast('메모가 삭제되었습니다.');
 }
 function escMemo(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function memoBlock(i, r, placeholder) {
@@ -1935,7 +2033,7 @@ function memoBlock(i, r, placeholder) {
       </div>
       <div class="memo-hist">
         <div class="memo-hist-title">메모 히스토리 <b id="dpMemoN_${i}">${n}</b>건</div>
-        <div class="memo-hist-list" id="dpMemoHist_${i}">${memoHistoryHtml(r)}</div>
+        <div class="memo-hist-list" id="dpMemoHist_${i}">${memoHistoryHtml(r, i)}</div>
       </div>
     </div>`;
 }
@@ -2037,9 +2135,104 @@ function cancelPending(i, id) {
   openDetailPage();
 }
 function toggleFamMore(id) { const el = document.getElementById('famMore_' + id); if (el) el.style.display = el.style.display === 'none' ? 'flex' : 'none'; }
+/* 기관장 상세 → 기관 조회 > 기관 상세(기본정보 탭) 이동. 기관 ID는 회원 데이터의 orgId 사용 */
+function canViewOrgList() { return true; }   // 프로토타입: 슈퍼관리자 고정. 운영 시 기관 조회 권한(org.list 조회)으로 판단
+const RETURN_KEY = 'kk.memberDetailReturn';
+function goOrgDetail(orgId) {
+  if (!canViewOrgList()) { showToast('기관 조회 권한이 없습니다.'); return; }
+  const r = ROWS[currentDetailIdx]; if (!r || !orgId) return;
+  try { sessionStorage.setItem(RETURN_KEY, r.uid); } catch (e) {}
+  closeDetailPage();                                            // 회원 상세는 닫고 이동 (뒤로가기 시 restoreMemberDetail 로 복귀)
+  location.href = 'org-admin.html?orgId=' + encodeURIComponent(orgId) + '#list';
+}
+function restoreMemberDetail(fromBfcache) {
+  let uid = null;
+  try { uid = sessionStorage.getItem(RETURN_KEY); } catch (e) {}
+  if (!uid) return;
+  const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  try { sessionStorage.removeItem(RETURN_KEY); } catch (e) {}
+  if (!fromBfcache && !(nav && nav.type === 'back_forward')) return;   // 뒤로가기가 아닌 일반 진입이면 복원하지 않음
+  const i = ROWS.findIndex(x => x.uid === uid);
+  if (i < 0 || document.getElementById('detailPage').classList.contains('show')) return;   // 중복 오픈 방지
+  currentDetailIdx = i; openDetailPage();
+}
+window.addEventListener('pageshow', e => { if (e.persisted) restoreMemberDetail(true); });
 function goClassOps(name) { showToast('"' + name + '" 운영관리 화면으로 이동합니다.'); }
 
+/* ── 교사 상세: 부원장 권한(기관별 개별 변경, 반 역할은 조회 전용) ── */
+function teacherOrgs(r) {
+  if (!r.orgs) {
+    r.orgs = [{ name: r.affiliMain, vice: r.pos === '부원장', classes: deriveTeacherClasses(r).map(c => ({ name: c.name, role: c.role })) }];
+  }
+  return r.orgs;
+}
+function teacherAffilHtml(r) {
+  const orgs = teacherOrgs(r), canChange = r.status !== 's-out';
+  return orgs.map((o, oi) => `
+    <div class="dp2-affil-card" style="${oi ? 'margin-top:12px' : ''}">
+      <div class="dp2-affil-row">
+        <div class="dp2-affil-label">기관명</div>
+        <div class="dp2-affil-val">${o.name}</div>
+        <div class="dp2-affil-label">기관유형</div>
+        <div class="dp2-affil-val">${o.name.includes('유치원') ? '유치원' : '어린이집'}</div>
+      </div>
+      <div class="dp2-affil-row">
+        <div class="dp2-affil-label">직책</div>
+        <div class="dp2-affil-val full"><span>${o.vice ? '부원장' : '교사'}</span>${canChange ? `<button class="dp2-link-btn" onclick="openViceModal(${oi})" style="margin-left:8px">변경</button>` : ''}</div>
+      </div>
+      ${o.classes.map((c, k) => `
+      <div class="dp2-affil-row">
+        <div class="dp2-affil-label">소속반${k + 1}</div>
+        <div class="dp2-affil-val"><span>${c.name}</span><button class="dp2-link-btn" onclick="goClassOps('${c.name}')">운영관리 바로가기 ›</button></div>
+        <div class="dp2-affil-label">역할${k + 1}</div>
+        <div class="dp2-affil-val">${c.role}</div>
+      </div>`).join('')}
+    </div>`).join('');
+}
+function refreshAffil() { const el = document.getElementById('teacherAffil'); if (el) el.innerHTML = teacherAffilHtml(ROWS[currentDetailIdx]); }
+
+/* 부원장 권한 변경 팝업 (기관 단위) */
+let viceOrgIdx = null;
+function openViceModal(oi) {
+  const r = ROWS[currentDetailIdx];
+  if (!r || r.status === 's-out') { showToast('서비스 탈퇴 회원은 권한을 변경할 수 없습니다.'); return; }
+  const o = teacherOrgs(r)[oi]; if (!o) return;
+  viceOrgIdx = oi;
+  $('viceTarget').textContent = r.name + ' (교사) · ' + o.name;
+  $('viceCurrent').textContent = o.vice ? '부원장' : '교사';
+  document.querySelector('input[name="viceOpt"][value="' + (o.vice ? 'on' : 'off') + '"]').checked = true;
+  syncViceModal();
+  $('viceModal').classList.add('show');
+}
+function syncViceModal() {
+  const r = ROWS[currentDetailIdx], o = teacherOrgs(r)[viceOrgIdx];
+  const want = document.querySelector('input[name="viceOpt"]:checked').value === 'on';
+  const changed = want !== o.vice;
+  $('viceAfter').textContent = want ? '부원장' : '교사';
+  $('viceChangeInfo').style.display = changed ? 'block' : 'none';
+  $('viceSaveBtn').disabled = !changed;
+  $('viceSaveBtn').style.opacity = changed ? '1' : '.45';
+}
+function closeViceModal() { $('viceModal').classList.remove('show'); viceOrgIdx = null; }
+function submitVice() {
+  const r = ROWS[currentDetailIdx]; if (!r || r.status === 's-out' || viceOrgIdx === null) return;
+  const o = teacherOrgs(r)[viceOrgIdx];
+  const want = document.querySelector('input[name="viceOpt"]:checked').value === 'on';
+  if (want === o.vice) { closeViceModal(); return; }
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const at = todayStr() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  r.permHistory = r.permHistory || [];                       // 내부 이력 (상세 화면 미노출)
+  r.permHistory.unshift({ at, by: '슈퍼 관리자', org: o.name, label: '부원장 권한', from: o.vice ? '부여됨' : '미부여', to: want ? '부여됨' : '미부여' });
+  const isRep = viceOrgIdx === 0;
+  o.vice = want;
+  if (isRep) { if (want) r.pos = '부원장'; else if (r.pos === '부원장') r.pos = '교사'; }   // 목록의 직책은 대표(첫 번째) 소속 기준
+  closeViceModal();
+  applyFilters(); refreshAffil();
+  showToast(o.name + ' 부원장 권한이 ' + (want ? '부여' : '해제') + '되었습니다.');
+}
+
 function openDetailPage() {
+  memoEditing = null;
   const overlay = document.getElementById('detailOverlay');
   if (overlay) overlay.classList.remove('show');
 
@@ -2055,8 +2248,7 @@ function openDetailPage() {
   const isOut = r.status === 's-out';
   document.getElementById('dpPageActions').innerHTML = `
     <button class="dpa-btn dpa-list" onclick="closeDetailPage()">목록</button>
-    ${isOut ? '' : `<button class="dpa-btn dpa-out" onclick="setMemberStatus('out')">서비스 탈퇴</button>`}
-    <button class="dpa-btn dpa-edit" onclick="showToast('수정 기능은 준비 중입니다.')">수정</button>
+    ${isOut ? (restoreRemainDays(r) !== null ? `<span class="dpa-remain">${restoreRemainDays(r)}일 남음</span><button class="dpa-btn dpa-restore" onclick="openRestore()">탈퇴 취소</button>` : '') : `<button class="dpa-btn dpa-out" onclick="setMemberStatus('out')">서비스 탈퇴</button>`}
   `;
 
   // 상태 스타일
@@ -2075,7 +2267,7 @@ function openDetailPage() {
   const mono = "font-family:'JetBrains Mono',monospace;font-size:12px";
   const orgType = r.affiliMain.includes('유치원') ? '유치원' : '어린이집';
 
-  const classes = r.type === 'teacher' ? deriveTeacherClasses(r) : [];
+  const classes = r.type === 'teacher' ? [].concat(...teacherOrgs(r).map(o => o.classes)) : [];
   const children = r.type === 'parent' ? parentKids(r) : [];
   const connLabel = r.type === 'teacher' ? '연결 반 수' : r.type === 'parent' ? '연결 자녀 수' : '연결 수';
   const connVal = r.type === 'teacher' ? classes.length + '개 반' : r.type === 'parent' ? children.length + '명' : '—';
@@ -2150,13 +2342,14 @@ function openDetailPage() {
         </tr>
       </table>
 
-      <div class="dp2-two-col">
+      <div class="dp2-two-col" style="display:block">
         <div>
           <div class="dp2-sec">소속정보</div>
+          ${r.type === 'teacher' ? `<div id="teacherAffil">${teacherAffilHtml(r)}</div>` : `
           <div class="dp2-affil-card">
             <div class="dp2-affil-row">
               <div class="dp2-affil-label">기관명</div>
-              <div class="dp2-affil-val">${r.affiliMain}</div>
+              <div class="dp2-affil-val"><span>${r.affiliMain}</span>${r.orgId && canViewOrgList() ? `<button class="dp2-link-btn" onclick="goOrgDetail(${r.orgId})">기관정보 보기 ›</button>` : ''}</div>
               <div class="dp2-affil-label">기관유형</div>
               <div class="dp2-affil-val">${orgType}</div>
             </div>
@@ -2164,14 +2357,7 @@ function openDetailPage() {
               <div class="dp2-affil-label">직책</div>
               <div class="dp2-affil-val full">${r.pos !== '-' ? r.pos : '—'}</div>
             </div>
-            ${classes.map((c, k) => `
-            <div class="dp2-affil-row">
-              <div class="dp2-affil-label">소속반${k + 1}</div>
-              <div class="dp2-affil-val"><span>${c.name}</span><button class="dp2-link-btn" onclick="goClassOps('${c.name}')">운영관리 바로가기 ›</button></div>
-              <div class="dp2-affil-label">역할${k + 1}</div>
-              <div class="dp2-affil-val">${c.role}</div>
-            </div>`).join('')}
-          </div>
+          </div>`}
         </div>
         <div>
           <div class="dp2-sec">관리자 메모</div>
@@ -2279,24 +2465,98 @@ function saveDpMemo(i) {
   const val = ta.value.trim();
   if (!val) { showToast('메모 내용을 입력해 주세요.'); return; }
   const r = ROWS[i];
-  const d = new Date(), p = n => String(n).padStart(2, '0');
-  const at = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   r.memoHistory = r.memoHistory || [];
-  r.memoHistory.unshift({ at, by: '슈퍼 관리자', text: val });      // 최신순으로 계속 누적 보관
+  r.memoHistory.unshift({ id: 'MEMO-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: nowStr(), by: CUR_ADMIN.name, byId: CUR_ADMIN.id, text: val });      // 최신순으로 계속 누적 보관
   ta.value = '';
   document.getElementById('dpMemoCount_' + i).textContent = '0';
-  document.getElementById('dpMemoHist_' + i).innerHTML = memoHistoryHtml(r);
-  document.getElementById('dpMemoN_' + i).textContent = r.memoHistory.length;
+  refreshMemo(i);
   showToast('메모가 저장되었습니다.');
+}
+
+/* 탈퇴/탈퇴 취소 모달 공통: 회원 유형별 대상·연결정보 (회원 ID·가족 연결 이력·소속 데이터 기준, 없으면 —) */
+const escH = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function targetLabel(r) {
+  if (r.type === 'parent') return r.name + ' (학부모 · ' + (r.guardian === '가족계정' ? '가족계정' : '주계정') + ')';
+  return r.name + ' (' + r.typeLabel + ')';
+}
+function priorMainLinks(r, prior) {                    // 가족계정의 주계정 연결: 현재(active) 또는 탈퇴 전 연결 이력
+  let list;
+  if (!prior) list = LINKS.filter(l => l.sub === r.uid && l.status === 'active');
+  else if (r.withdrawal && r.withdrawal.linkIds) list = LINKS.filter(l => r.withdrawal.linkIds.includes(l.id));
+  else list = LINKS.filter(l => l.sub === r.uid && (l.status === 'active' || (l.endReason === '보조계정 서비스 탈퇴' && l.endedAt === r.outDate)));
+  return list.map(l => ({ m: byUid(l.main), ended: l.status === 'ended' })).filter(x => x.m);
+}
+function teacherOrgNames(r, prior) {
+  const names = (prior && r.withdrawal && r.withdrawal.orgs) ? r.withdrawal.orgs : teacherOrgs(r).map(o => o.name);
+  return names.length ? names.join(', ') : '—';
+}
+function linkInfoHtml(r, prior) {
+  if (r.type === 'parent') {
+    if (r.guardian !== '가족계정') return '';           // 주계정: 대상 정보만
+    const ls = priorMainLinks(r, prior);
+    if (!ls.length) return '기존 주계정: —';
+    return ls.map(x => '기존 주계정: ' + escH(x.m.name) + ' (' + escH(x.m.role) + ')' + (x.ended ? ' <span style="color:#9CA3AF">· 연결 종료</span>' : '')).join('<br>');
+  }
+  if (r.type === 'teacher') return '소속기관: ' + escH(teacherOrgNames(r, prior));
+  return '소속기관: ' + escH(r.affiliMain || '—');
+}
+function extraNotice(r, kind) {                        // kind: 'wd' | 'rs'
+  const txt = r.type === 'parent'
+    ? (r.guardian === '가족계정' ? (kind === 'wd' ? '탈퇴 시 기존 가족 연결이 종료됩니다.' : '기존 가족 연결은 자동 복구되지 않습니다.') : '')
+    : (kind === 'wd' ? '탈퇴 후 기관 소속 및 권한은 별도 정책에 따라 처리됩니다.' : '기존 기관 소속 및 권한은 자동 복구되지 않습니다.');
+  return txt ? '<div style="margin-top:4px">' + txt + '</div>' : '';
+}
+
+/* 서비스 탈퇴 취소(복구): 탈퇴 처리 시각부터 30일. 처리 시각·마감 시각(restoreUntil)은 서버 저장값을 기준으로 함 */
+const RESTORE_DAYS = 30, DAY_MS = 86400000;
+function withdrawAt(r) { return r.outAt ? new Date(r.outAt) : (r.outDate ? new Date(r.outDate + 'T00:00:00') : null); }   // 기존 샘플은 탈퇴일(00:00) 기준
+function restoreDeadline(r) { if (r.restoreUntil) return new Date(r.restoreUntil); const a = withdrawAt(r); return a ? new Date(a.getTime() + RESTORE_DAYS * DAY_MS) : null; }
+function restoreRemainDays(r) {                      // 복구 가능하면 남은 일수(올림), 불가하면 null
+  if (r.status !== 's-out') return null;
+  const d = restoreDeadline(r); if (!d) return null;
+  const ms = d - new Date();
+  return ms > 0 ? Math.ceil(ms / DAY_MS) : null;
+}
+function fmtDT(d) { const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+function openRestore() {
+  const r = ROWS[currentDetailIdx]; if (!r) return;
+  const remain = restoreRemainDays(r);
+  if (remain === null) { showToast('복구 가능 기간(30일)이 지나 탈퇴 취소할 수 없습니다.'); openDetailPage(); return; }
+  $('rsTarget').textContent = targetLabel(r);
+  $('rsLink').innerHTML = linkInfoHtml(r, true);
+  $('rsExtra').innerHTML = extraNotice(r, 'rs');
+  $('rsLink').style.display = $('rsLink').innerHTML ? '' : 'none';
+  $('rsDeadline').textContent = fmtDT(restoreDeadline(r));
+  $('rsRemain').textContent = remain;
+  $('rsReason').value = ''; $('rsCount').textContent = '0';
+  $('rsModal').classList.add('show');
+  setTimeout(() => $('rsReason').focus(), 0);
+}
+function closeRestore() { $('rsModal').classList.remove('show'); }
+function submitRestore() {
+  const r = ROWS[currentDetailIdx]; if (!r) return;
+  if (restoreRemainDays(r) === null) {                // 저장 시점 재검증
+    closeRestore(); showToast('복구 가능 기간(30일)이 지나 탈퇴 취소할 수 없습니다.'); applyFilters(); openDetailPage(); return;
+  }
+  const reason = $('rsReason').value.trim();
+  if (reason.length < 10) { showToast('취소 사유를 10자 이상 입력해 주세요.'); return; }
+  const at = fmtDT(new Date());
+  r.statusHistory.unshift({ at, from: '서비스탈퇴', to: '이용중', reason, by: '슈퍼 관리자', type: '탈퇴 취소' });   // 기존 탈퇴 이력은 유지
+  r.lastWithdrawal = { outDate: r.outDate, outAt: r.outAt || null, restoreUntil: restoreDeadline(r).toISOString(), reason: (r.withdrawal && r.withdrawal.reason) || null };
+  r.status = 's-active'; r.statusLabel = '이용중';
+  r.outDate = null; r.outAt = null; r.restoreUntil = null; r.withdrawal = null;
+  closeRestore();
+  showToast('서비스 탈퇴가 취소되어 이용중으로 복구되었습니다.');
+  applyFilters(); openDetailPage();
 }
 
 /* 서비스 탈퇴: 사유 입력 → 처리 → 이력/목록/KPI 반영 (프로토타입: 화면 상태만 변경) */
 function setMemberStatus() {
   const r = ROWS[currentDetailIdx]; if (!r || r.status === 's-out') return;
-  $('wdTarget').textContent = r.name + ' (' + r.typeLabel + ')';
-  $('wdNote').style.display = r.type === 'parent' ? 'inline' : 'none';
-  const subs = r.guardian === '주계정' ? LINKS.filter(l => l.main === r.uid && l.status === 'active').length : 0;
-  $('wdFamNote').innerHTML = subs ? '<br>연결된 보조계정 ' + subs + '명의 자녀 조회 권한이 종료됩니다. (보조계정 자체는 탈퇴되지 않으며, 다른 주계정과의 연결은 유지됩니다.) 발급된 초대 링크는 사용할 수 없게 됩니다.' : '';
+  $('wdTarget').textContent = targetLabel(r);
+  $('wdLink').innerHTML = linkInfoHtml(r, false);
+  $('wdLink').style.display = $('wdLink').innerHTML ? '' : 'none';
+  $('wdExtra').innerHTML = extraNotice(r, 'wd');
   $('wdReason').value = ''; $('wdCount').textContent = '0';
   $('wdModal').classList.add('show');
   setTimeout(() => $('wdReason').focus(), 0);
@@ -2309,8 +2569,11 @@ function submitWithdraw() {
   const d = new Date(), p = n => String(n).padStart(2, '0');
   const at = todayStr() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   r.status = 's-out'; r.statusLabel = '서비스탈퇴'; r.outDate = todayStr();
-  r.statusHistory.unshift({ at, from: '이용중', to: '서비스탈퇴', reason, by: '슈퍼 관리자' });
+  const nowD = new Date(); r.outAt = nowD.toISOString(); r.restoreUntil = new Date(nowD.getTime() + RESTORE_DAYS * DAY_MS).toISOString();   // 처리 시각·복구 마감 시각 저장
+  r.statusHistory.unshift({ at, from: '이용중', to: '서비스탈퇴', reason, by: '슈퍼 관리자', type: '서비스 탈퇴' });
   r.withdrawal = { date: r.outDate, by: '슈퍼 관리자', reason, scope: 'NEW 알림장 서비스' };   // 키드키즈 통합회원 탈퇴와 구분
+  if (r.type === 'teacher') r.withdrawal.orgs = teacherOrgs(r).map(o => o.name);                                   // 탈퇴 전 소속 스냅샷
+  if (r.guardian === '가족계정') r.withdrawal.linkIds = LINKS.filter(l => l.sub === r.uid && l.status === 'active').map(l => l.id);   // 탈퇴 전 가족 연결 스냅샷
   ensurePending(r, ROWS.indexOf(r));
   let cut = 0;
   LINKS.filter(l => l.status === 'active' && (l.main === r.uid || l.sub === r.uid)).forEach(l => {
@@ -2324,6 +2587,8 @@ function submitWithdraw() {
 }
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  if ($('viceModal').classList.contains('show')) { closeViceModal(); return; }
+  if ($('rsModal').classList.contains('show')) { closeRestore(); return; }
   if ($('wdModal').classList.contains('show')) { closeWithdraw(); return; }
   const dp = document.getElementById('detailPage');
   if (dp.classList.contains('show')) closeDetailPage(); else closeDetail();
@@ -2331,6 +2596,8 @@ document.addEventListener('keydown', e => {
 
 
 ROWS.filter(r => r.guardian === '가족계정').forEach(syncSub);
+ROWS.filter(r => r.type === 'teacher').forEach(teacherOrgs);
+restoreMemberDetail(false);
 applyFilters();
 
 /* ── nav sub-menu toggle ── */

@@ -279,6 +279,9 @@ tbody tr:hover { background:#FBFCFF; }
 .fm-radio { display:flex; gap:18px; font-size:13px; }
 .fm-radio label { display:flex; align-items:center; gap:6px; cursor:pointer; }
 .fm-note { font-size:11.5px; color:var(--text-muted); line-height:1.6; }
+/* 상세 패널이 열려 있으면 토스트를 하단 버튼 위로 올림 */
+#drawerOverlay.show ~ .toast-wrap { bottom:84px; }
+.cm-btn:disabled { opacity:.45; cursor:not-allowed; }
 </style>
 </head>
 <body>
@@ -327,7 +330,7 @@ tbody tr:hover { background:#FBFCFF; }
     <div class="nav-sub" id="sub-org" style="display:block">
       <div class="nav-item " onclick="location.href='org-admin.html'" style="cursor:pointer">기관 조회</div>
       <div class="nav-item " onclick="location.href='org-admin.html#approval'" style="cursor:pointer">기관 승인 관리 <span class="nav-badge">5</span></div>
-      <div class="nav-item " onclick="location.href='org-admin.html#membership'" style="cursor:pointer">멤버십 관리</div>
+      <div class="nav-item " onclick="location.href='org-admin.html#membership'" style="cursor:pointer;opacity:0.55">멤버십관리(Ver2)</div>
       <div class="nav-item" onclick="var s=document.getElementById('sub-invite'),o=s.style.display==='block';s.style.display=o?'none':'block';this.querySelector('.nav-chevron').style.transform=o?'':'rotate(90deg)'" style="cursor:pointer">초대관리<svg class="nav-chevron" width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-left:auto;opacity:0.5;transition:transform 0.2s;flex-shrink:0;transform:rotate(90deg)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg></div>
       <div id="sub-invite" style="display:block;background:rgba(0,0,0,0.12)">
         <div class="nav-item active" onclick="location.href='service-invitation-admin.html'" style="cursor:pointer;padding-left:60px">서비스 초대관리</div>
@@ -366,7 +369,7 @@ tbody tr:hover { background:#FBFCFF; }
       <div class="user-avatar">관</div>
       <div class="user-info" style="flex:1;min-width:0">
         <div class="user-name">슈퍼 관리자</div>
-        <div class="user-role">admin@kidkids.kr</div>
+        <div class="user-role">****@****.***</div>
       </div>
     </div>
   </div>
@@ -383,7 +386,7 @@ tbody tr:hover { background:#FBFCFF; }
       <span class="breadcrumb-current">서비스 초대관리</span>
     </div>
     <div class="topbar-actions">
-      <button class="icon-btn"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg></button>
+      <button class="icon-btn" id="btnRefresh" title="새로고침" onclick="refreshInv()"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg></button>
       <button class="icon-btn" style="position:relative"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg><span class="notif-dot"></span></button>
       <div class="topbar-divider"></div>
       <div class="topbar-profile">
@@ -433,7 +436,7 @@ tbody tr:hover { background:#FBFCFF; }
         <tbody id="invTbody"></tbody>
       </table></div>
       <div id="invEmpty" class="empty-state" style="display:none"><div class="empty-icon">✉️</div><div class="empty-text" id="invEmptyText"></div><div class="empty-sub" id="invEmptySub"></div></div>
-      <div class="tbl-note">서비스 초대와 기관 가입 승인은 별도 절차입니다. 초대 수락·가입만으로 기관이 자동 승인되지 않으며, 가입 후 승인은 <b>기관 승인 관리</b>에서 처리합니다. 초대 유효기간과 가입 완료 판정 기준은 확정 전이라 샘플 상태값으로 표시합니다.</div>
+      <div class="tbl-note">서비스 초대와 기관 가입 승인은 별도 절차입니다. 초대 수락·가입만으로 기관이 자동 승인되지 않으며, 가입 후 승인은 <b>기관 승인 관리</b>에서 처리합니다. 초대 유효기간은 발송일로부터 7일이며 재발송해도 연장되지 않습니다. 가입 완료 판정 기준은 확정 전이라 샘플 상태값으로 표시합니다.</div>
     </div>
 
   </div><!-- /content -->
@@ -459,8 +462,8 @@ tbody tr:hover { background:#FBFCFF; }
     <div class="fm-field"><label>발송 수단 <b class="req">*</b></label>
       <div class="fm-radio"><label><input type="radio" name="fmVia" value="이메일" checked onchange="fmViaChange()"> 이메일</label><label><input type="radio" name="fmVia" value="SMS" onchange="fmViaChange()"> SMS</label></div></div>
     <div class="fm-field"><label>이메일 <b class="req" id="reqEmail">*</b></label><input class="fm-inp" id="fmEmail" maxlength="80" placeholder="name@example.com"><div class="fm-err" id="errEmail"></div></div>
-    <div class="fm-field"><label>휴대폰 <b class="req" id="reqPhone" style="display:none">*</b></label><input class="fm-inp" id="fmPhone" maxlength="13" placeholder="010-0000-0000"><div class="fm-err" id="errPhone"></div></div>
-    <div class="fm-note">프로토타입에서는 실제 이메일/SMS가 발송되지 않고 발송 완료 처리만 됩니다. 초대 수락만으로 기관 가입이 자동 승인되지 않으며, 가입 후 승인은 기관 승인 관리 정책을 따릅니다.</div>
+    <div class="fm-field"><label>휴대폰 <b class="req" id="reqPhone" style="display:none">*</b></label><input class="fm-inp" id="fmPhone" maxlength="13" placeholder="010-****-****"><div class="fm-err" id="errPhone"></div></div>
+    <div class="fm-note">초대 유효기간은 발송일로부터 7일입니다. 프로토타입에서는 실제 이메일/SMS가 발송되지 않고 발송 완료 처리만 됩니다. 초대 수락만으로 기관 가입이 자동 승인되지 않으며, 가입 후 승인은 기관 승인 관리 정책을 따릅니다.</div>
     <div class="cm-btns" style="margin-top:16px">
       <button class="cm-btn cm-cancel" onclick="closeInviteModal()">취소</button>
       <button class="cm-btn cm-ok-primary" id="fmSend" onclick="submitInvite()">초대 발송</button>
@@ -488,7 +491,9 @@ tbody tr:hover { background:#FBFCFF; }
 // ══════════════════════════════════════════════════════════════════
 // 서비스 초대관리 (슈퍼관리자 프로토타입)
 //  - NEW 알림장 서비스 미이용 기관에 가입 초대장 발송 + 발송/가입 진행 현황 관리 (기관 가입 승인은 별도: 기관 승인 관리)
-//  - 실제 이메일/SMS 발송·API·DB 연동 없음. 상태/유효기간/가입 판정 기준은 확정 전이라 샘플 상태값 사용
+//  - 실제 이메일/SMS 발송·API·DB 연동 없음. 가입 완료 판정 기준은 확정 전이라 샘플 상태값 사용
+//  - 유효기간: 최초 발송 시각부터 7일(재발송으로 연장하지 않음)
+//  - 같은 기관에 수락 대기 또는 가입 완료 초대가 있으면 신규 초대 불가(모든 발송 경로 공통)
 //  - status: pending(수락 대기) / joined(가입 완료) / expired(기간 만료) / cancelled(취소)
 //  - 가입 완료 판정은 향후 실제 가입정보(joinedAt, orgId)와 연결 → 현재는 joinedAt 샘플값
 // ══════════════════════════════════════════════════════════════════
@@ -497,26 +502,39 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const ST = {
   pending:   { label:'수락 대기', cls:'s-pending', desc:'초대 발송 후 가입이 완료되지 않은 상태입니다.' },
   joined:    { label:'가입 완료', cls:'s-active',  desc:'초대 대상이 가입 절차를 완료한 상태입니다. 기관 가입 승인은 기관 승인 관리에서 별도로 처리됩니다.' },
-  expired:   { label:'기간 만료', cls:'s-expired', desc:'초대 유효기간이 경과한 상태입니다. 새 초대 발송 방식으로 처리합니다.' },
+  expired:   { label:'기간 만료', cls:'s-expired', desc:'발송 후 유효기간 7일이 지난 상태입니다. 새 초대 발송 방식으로 처리합니다.' },
   cancelled: { label:'취소',      cls:'s-cancel',  desc:'관리자가 초대를 취소한 상태입니다. 재발송할 수 없습니다.' },
 };
 
 // 샘플 초대 이력 (최신순 정렬은 화면에서 처리)
 const INVITES = [
-  { id:1,  org:'햇살 어린이집',   name:'김지연', email:'jy.kim@sunshine-kids.kr', phone:'',              via:'이메일', sentAt:'2026-11-12 10:20', status:'pending', resends:[] },
-  { id:2,  org:'별빛 유치원',     name:'박서준', email:'',                        phone:'010-3456-7788', via:'SMS',    sentAt:'2026-11-10 15:05', status:'pending', resends:['2026-11-13 09:30'] },
-  { id:3,  org:'푸른숲 어린이집', name:'이하늘', email:'sky@bluewood.or.kr',      phone:'',              via:'이메일', sentAt:'2026-11-03 11:40', status:'joined',  joinedAt:'2026-11-05 14:12', resends:[] },
-  { id:4,  org:'달님 유치원',     name:'최민아', email:'',                        phone:'010-2211-9034', via:'SMS',    sentAt:'2026-10-28 09:10', status:'joined',  joinedAt:'2026-10-28 18:45', resends:[] },
-  { id:5,  org:'새싹 어린이집',   name:'정다은', email:'daeun@saessak.kr',        phone:'',              via:'이메일', sentAt:'2026-10-15 13:00', status:'expired', resends:[] },
-  { id:6,  org:'무지개 어린이집', name:'한유진', email:'',                        phone:'010-7788-1200', via:'SMS',    sentAt:'2026-10-09 16:22', status:'cancelled', cancelledAt:'2026-10-11 10:03', resends:[] },
-  { id:7,  org:'꿈나라 유치원',   name:'오세훈', email:'ohsh@dreamland.kr',       phone:'',              via:'이메일', sentAt:'2026-09-30 10:00', status:'expired', resends:[] },
-  { id:8,  org:'해님 어린이집',   name:'윤지아', email:'',                        phone:'010-9090-3344', via:'SMS',    sentAt:'2026-09-21 14:30', status:'joined',  joinedAt:'2026-09-23 10:05', resends:[] },
-  { id:9,  org:'우리들 어린이집', name:'강태민', email:'tm.kang@urideul.kr',      phone:'',              via:'이메일', sentAt:'2026-09-12 09:45', status:'pending', resends:[] },
-  { id:10, org:'구름 유치원',     name:'신혜원', email:'hw.shin@cloudkg.kr',      phone:'',              via:'이메일', sentAt:'2026-08-29 11:15', status:'cancelled', cancelledAt:'2026-09-01 09:20', resends:[] },
-  { id:11, org:'새싹 어린이집',   name:'정다은', email:'daeun@saessak.kr',        phone:'',              via:'이메일', sentAt:'2026-11-14 09:00', status:'pending', resends:[] },
-  { id:12, org:'은하 유치원',     name:'조은서', email:'',                        phone:'010-5566-7788', via:'SMS',    sentAt:'2026-11-14 13:40', status:'pending', resends:[] },
+  { id:1,  org:'햇살 어린이집',   name:'김지연', email:'****@****.***', phone:'',              via:'이메일', sentAt:'2026-11-12 10:20', status:'pending', resends:[] },
+  { id:2,  org:'별빛 유치원',     name:'박서준', email:'',                        phone:'010-****-****', via:'SMS',    sentAt:'2026-11-10 15:05', status:'pending', resends:['2026-11-13 09:30'] },
+  { id:3,  org:'푸른숲 어린이집', name:'이하늘', email:'****@****.***',      phone:'',              via:'이메일', sentAt:'2026-11-03 11:40', status:'joined',  joinedAt:'2026-11-05 14:12', resends:[] },
+  { id:4,  org:'달님 유치원',     name:'최민아', email:'',                        phone:'010-****-****', via:'SMS',    sentAt:'2026-10-28 09:10', status:'joined',  joinedAt:'2026-10-28 18:45', resends:[] },
+  { id:5,  org:'새싹 어린이집',   name:'정다은', email:'****@****.***',        phone:'',              via:'이메일', sentAt:'2026-10-15 13:00', status:'expired', resends:[] },
+  { id:6,  org:'무지개 어린이집', name:'한유진', email:'',                        phone:'010-****-****', via:'SMS',    sentAt:'2026-10-09 16:22', status:'cancelled', cancelledAt:'2026-10-11 10:03', resends:[] },
+  { id:7,  org:'꿈나라 유치원',   name:'오세훈', email:'****@****.***',       phone:'',              via:'이메일', sentAt:'2026-09-30 10:00', status:'expired', resends:[] },
+  { id:8,  org:'해님 어린이집',   name:'윤지아', email:'',                        phone:'010-****-****', via:'SMS',    sentAt:'2026-09-21 14:30', status:'joined',  joinedAt:'2026-09-23 10:05', resends:[] },
+  { id:9,  org:'우리들 어린이집', name:'강태민', email:'****@****.***',      phone:'',              via:'이메일', sentAt:'2026-11-09 09:45', status:'pending', resends:[] },
+  { id:10, org:'구름 유치원',     name:'신혜원', email:'****@****.***',      phone:'',              via:'이메일', sentAt:'2026-08-29 11:15', status:'cancelled', cancelledAt:'2026-09-01 09:20', resends:[] },
+  { id:11, org:'새싹 어린이집',   name:'정다은', email:'****@****.***',        phone:'',              via:'이메일', sentAt:'2026-11-14 09:00', status:'pending', resends:[] },
+  { id:12, org:'은하 유치원',     name:'조은서', email:'',                        phone:'010-****-****', via:'SMS',    sentAt:'2026-11-14 13:40', status:'pending', resends:[] },
 ];
 let nextId = 13;
+const VALID_DAYS = 7;
+const pad2 = n => String(n).padStart(2, '0');
+const fmtDT = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+const parseDT = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13), +s.slice(14, 16));
+const plusDays = (s, n) => { const d = parseDT(s); d.setDate(d.getDate() + n); return fmtDT(d); };
+const expiresAtOf = r => plusDays(r.sentAt, VALID_DAYS);
+// 샘플 날짜는 2026-11-15를 '오늘'로 둔 값 → 열람일 기준으로 같은 간격만큼 이동
+(function () {
+  const t = new Date(), diff = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(2026, 10, 15)) / 86400000);
+  INVITES.forEach(r => { ['sentAt', 'joinedAt', 'cancelledAt'].forEach(k => { if (r[k]) r[k] = plusDays(r[k], diff); }); r.resends = r.resends.map(a => plusDays(a, diff)); });
+})();
+// 수락 대기 건은 유효기간이 지나면 기간 만료
+function expireInvites() { const now = fmtDT(new Date()); INVITES.forEach(r => { if (r.status === 'pending' && expiresAtOf(r) <= now) r.status = 'expired'; }); }
 
 const lastSent = r => (r.resends.length ? r.resends[r.resends.length - 1] : r.sentAt);
 const contactOf = r => r.via === 'SMS' ? r.phone : r.email;
@@ -533,7 +551,8 @@ function renderKpi() {
   const cur = $('fStatus').value;
   ['all','pending','joined','expired'].forEach(k => $('kpi_' + k).classList.toggle('sel', (k === 'all' ? '' : k) === cur));
 }
-function kpiFilter(s) { $('fStatus').value = s; applyInv(); }
+function kpiFilter(s) { $('fOrg').value = ''; $('fType').value = ''; $('fFrom').value = ''; $('fTo').value = ''; $('fStatus').value = s; applyInv(); }   // 카드 숫자와 목록 건수가 같도록 다른 조건 해제
+function refreshInv() { applyInv(); showToast('목록을 새로고침했습니다.'); }
 
 // ── 필터 / 목록 ────────────────────────────────────────────────────
 function buildTypeFilter() {                              // 실제 데이터에 존재하는 유형만 노출
@@ -556,8 +575,11 @@ function getFiltered() {
   }).sort((a, b) => lastSent(b).localeCompare(lastSent(a)) || b.id - a.id);
 }
 function applyInv() {
+  expireInvites();
   buildTypeFilter();
-  const rows = getFiltered();
+  const badRange = !!($('fFrom').value && $('fTo').value && $('fFrom').value > $('fTo').value);
+  const rows = badRange ? [] : getFiltered();
+  if (badRange) showToast('발송일 시작일이 종료일보다 늦습니다. 기간을 확인해 주세요.', false);
   $('invCount').textContent = '총 ' + rows.length + '건';
   $('invTbody').innerHTML = rows.map(rowHtml).join('');
   const none = rows.length === 0, any = INVITES.length > 0;
@@ -565,13 +587,19 @@ function applyInv() {
   $('invTbody').closest('.table-wrap').style.display = none ? 'none' : '';
   $('invEmptyText').textContent = any ? '조건에 맞는 초대 내역이 없습니다.' : '발송한 서비스 초대가 없습니다.';
   $('invEmptySub').textContent = any ? '검색어·필터를 변경하거나 초기화해 주세요.' : '우측 상단 「서비스 초대하기」로 첫 초대를 발송해 보세요.';
+  if (badRange) { $('invEmptyText').textContent = '발송일 기간이 올바르지 않습니다.'; $('invEmptySub').textContent = '시작일을 종료일과 같거나 이전 날짜로 선택해 주세요.'; }
   renderKpi();
 }
 function resetInv() { $('fOrg').value = ''; $('fType').value = ''; $('fStatus').value = ''; $('fFrom').value = ''; $('fTo').value = ''; applyInv(); }
+// 신규 발송 제한(공통): 같은 기관(공백·대소문자 무시)에 수락 대기 또는 가입 완료 초대가 있으면 발송 불가
+const blockOfOrg = name => { expireInvites(); const list = INVITES.filter(x => norm(x.org) === norm(name)); return list.find(x => x.status === 'joined') || list.find(x => x.status === 'pending'); };
+const blockMsg = b => b.status === 'joined' ? '가입 완료된 초대 이력이 있어 새 초대를 보낼 수 없습니다.' : '수락 대기 중인 초대가 있어 새 초대를 보낼 수 없습니다. 기존 초대의 재발송을 이용해 주세요.';
+const blockOf = r => blockOfOrg(r.org);
+const canReinvite = r => r.status === 'expired' && !blockOf(r);
 function actionBtns(r) {
   let h = `<button class="btn btn-ghost btn-sm" onclick="openDetail(${r.id})">상세</button>`;
   if (r.status === 'pending') h += ` <button class="btn btn-primary btn-sm" onclick="resendInvite(${r.id})">재발송</button> <button class="btn btn-danger btn-sm" onclick="cancelInvite(${r.id})">취소</button>`;
-  else if (r.status === 'expired') h += ` <button class="btn btn-primary btn-sm" onclick="reinvite(${r.id})">새 초대</button>`;
+  else if (canReinvite(r)) h += ` <button class="btn btn-primary btn-sm" onclick="reinvite(${r.id})">새 초대</button>`;
   return h;
 }
 function rowHtml(r) {
@@ -595,7 +623,7 @@ function logOf(r) {                                       // 초대 처리 내�
   r.resends.forEach(a => L.push({ at: a, text: '초대 재발송 (' + r.via + ')' }));
   if (r.joinedAt) L.push({ at: r.joinedAt, text: '초대 대상이 가입을 완료함' });
   if (r.cancelledAt) L.push({ at: r.cancelledAt, text: '관리자가 초대를 취소함' });
-  if (r.status === 'expired') L.push({ at: '', text: '초대 유효기간 경과로 기간 만료 처리' });
+  if (r.status === 'expired') L.push({ at: expiresAtOf(r), text: '초대 유효기간(7일) 경과로 기간 만료' });
   return L.sort((a, b) => (b.at || '9').localeCompare(a.at || '9'));
 }
 function openDetail(id) {
@@ -616,45 +644,50 @@ function openDetail(id) {
         ${f('발송일', r.sentAt)}
         ${f('초대 상태', `<span class="status-badge ${s.cls}"><span class="sdot"></span>${s.label}</span>`)}
         ${f('가입 완료일', r.joinedAt || '<span style="color:var(--text-muted)">—</span>')}
-        ${f('유효기간', '<span style="color:var(--text-muted)">미정 (확정 전)</span>')}
+        ${f('유효기간', r.status === 'pending' || r.status === 'expired' ? `${expiresAtOf(r)}까지 <span style="font-size:11px;color:var(--text-muted)">(발송 후 7일)</span>` : '<span style="color:var(--text-muted)">—</span>')}
       </div>
     </div>
     <div class="drawer-section">
       <div class="drawer-sec-title">초대 처리 내역</div>
       <div class="member-list">${logOf(r).map(x => `<div class="member-item"><div class="member-info"><div class="member-name" style="font-weight:500">${esc(x.text)}</div></div><div class="member-date">${x.at || '—'}</div></div>`).join('')}</div>
     </div>
+    ${r.status === 'expired' && blockOf(r) ? `<div class="drawer-section"><div class="info-banner" id="reinviteBlock"><span>ℹ️</span><span>같은 기관에 <b>${ST[blockOf(r).status].label}</b> 초대가 있어 이 건에서는 새 초대를 보내지 않습니다.</span></div></div>` : ''}
     <div class="drawer-section"><div class="tbl-note" style="border:none;padding:0">서비스 초대와 기관 가입 승인은 별도 절차입니다. 가입 후 승인은 기관 승인 관리에서 처리되며, 이 화면에서는 승인 처리를 하지 않습니다.</div></div>`;
   let foot = '<button class="btn btn-ghost" onclick="closeDrawer()">닫기</button>';
   if (r.status === 'pending') foot += ` <button class="btn btn-danger" onclick="cancelInvite(${r.id})">초대 취소</button> <button class="btn btn-primary" onclick="resendInvite(${r.id})">재발송</button>`;
-  else if (r.status === 'expired') foot += ` <button class="btn btn-primary" onclick="reinvite(${r.id})">새 초대 발송</button>`;
+  else if (canReinvite(r)) foot += ` <button class="btn btn-primary" onclick="reinvite(${r.id})">새 초대 발송</button>`;
   $('drawerFoot').innerHTML = foot;
   $('drawerOverlay').classList.add('show');
 }
 function closeDrawer() { detailId = null; $('drawerOverlay').classList.remove('show'); }
 
 // ── 재발송 / 취소 / 새 초대 ────────────────────────────────────────
+function stillPending(r) {                                // 실행 시점 재확인
+  expireInvites(); if (r.status === 'pending') return true;
+  applyInv(); if (detailId === r.id) openDetail(r.id); showToast('유효기간이 지났거나 상태가 변경되어 처리할 수 없습니다.', false); return false;
+}
 function resendInvite(id) {
-  const r = INVITES.find(x => x.id === id); if (!r || r.status !== 'pending') return;
-  askConfirm({ icon:'📨', bg:'#DBEAFE', title:'초대를 재발송할까요?', desc:`<b>${esc(r.org)}</b> ${esc(r.name)} 대표자에게 ${r.via}로 초대를 다시 발송합니다.<br>(프로토타입: 실제 발송은 이루어지지 않습니다)`, ok:'재발송', cls:'cm-ok-primary',
-    onOk() { r.resends.push(nowStr()); showToast('초대를 재발송했습니다.'); applyInv(); if (detailId === id) openDetail(id); } });
+  const r = INVITES.find(x => x.id === id); if (!r || !stillPending(r)) return;
+  askConfirm({ icon:'📨', bg:'#DBEAFE', title:'초대를 재발송할까요?', desc:`<b>${esc(r.org)}</b> ${esc(r.name)} 대표자에게 ${r.via}로 초대를 다시 발송합니다.<br>유효기간은 ${expiresAtOf(r)}까지로 유지됩니다.<br>(프로토타입: 실제 발송은 이루어지지 않습니다)`, ok:'재발송', cls:'cm-ok-primary',
+    onOk() { if (!stillPending(r)) return; r.resends.push(nowStr()); showToast('초대를 재발송했습니다.'); applyInv(); if (detailId === id) openDetail(id); } });
 }
 function cancelInvite(id) {
   const r = INVITES.find(x => x.id === id); if (!r || r.status !== 'pending') return;
   askConfirm({ icon:'🚫', bg:'#FEE2E2', title:'초대를 취소할까요?', desc:`<b>${esc(r.org)}</b> 초대를 취소합니다. 취소된 초대는 재발송할 수 없으며, 이력은 삭제되지 않고 유지됩니다.`, ok:'초대 취소', cls:'cm-ok-danger',
-    onOk() { r.status = 'cancelled'; r.cancelledAt = nowStr(); showToast('초대가 취소되었습니다.'); applyInv(); if (detailId === id) openDetail(id); } });
+    onOk() { if (!stillPending(r)) return; r.status = 'cancelled'; r.cancelledAt = nowStr(); showToast('초대가 취소되었습니다.'); applyInv(); if (detailId === id) openDetail(id); } });
 }
 function reinvite(id) {                                   // 기간 만료 → 새 초대 발송 방식
-  const r = INVITES.find(x => x.id === id); if (!r || r.status !== 'expired') return;
+  const r = INVITES.find(x => x.id === id); if (!r || !canReinvite(r)) return;
   closeDrawer(); openInviteModal({ org:r.org, name:r.name, email:r.email, phone:r.phone, via:r.via, fromExpired:true });
 }
 
 // ── 서비스 초대하기 모달 ───────────────────────────────────────────
-let fmFromExpired = false;
+let fmFromExpired = false, fmSourceOrg = '';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^01[016789]-?\d{3,4}-?\d{4}$/;
 function fmtPhone(v) { const d = v.replace(/\D/g, ''); return d.length === 11 ? d.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3') : d.length === 10 ? d.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') : v; }
 function openInviteModal(p) {
-  p = p || {}; fmFromExpired = !!p.fromExpired;
+  p = p || {}; fmFromExpired = !!p.fromExpired; fmSourceOrg = fmFromExpired ? p.org : '';
   $('fmOrg').value = p.org || ''; $('fmName').value = p.name || ''; $('fmEmail').value = p.email || ''; $('fmPhone').value = p.phone || '';
   document.querySelector('input[name=fmVia][value="' + (p.via || '이메일') + '"]').checked = true;
   ['Org','Name','Email','Phone'].forEach(k => $('err' + k).textContent = '');
@@ -667,12 +700,13 @@ function fmViaChange() { const sms = fmVia() === 'SMS'; $('reqEmail').style.disp
 function fmDupCheck() {                                   // 기존 초대 이력 안내 (중복 발송 확인)
   const q = norm($('fmOrg').value), box = $('fmDup');
   const hist = q ? INVITES.filter(r => norm(r.org) === q).sort((a, b) => lastSent(b).localeCompare(lastSent(a))) : [];
+  const block = q ? blockOfOrg($('fmOrg').value) : null;
+  $('fmSend').disabled = !!block;
   if (!hist.length) { box.style.display = 'none'; return; }
   box.style.display = 'flex';
   box.innerHTML = '<span>⚠️</span><span><b>기존 초대 이력 ' + hist.length + '건</b>이 있는 기관입니다.<br>' +
     hist.slice(0, 3).map(r => `${r.sentAt.slice(0, 10)} · ${ST[r.status].label} · ${esc(r.name)}`).join('<br>') +
-    (hist.some(r => r.status === 'pending') ? '<br>수락 대기 중인 초대가 있습니다. 재발송으로 처리할 수 있습니다.' : '') +
-    (hist.some(r => r.status === 'joined') ? '<br>이미 가입 완료된 이력이 있습니다.' : '') + '</span>';
+    (block ? '<br><b id="fmBlockMsg">' + blockMsg(block) + '</b>' : '') + '</span>';
 }
 function validateInvite() {
   const org = $('fmOrg').value.trim(), name = $('fmName').value.trim(), email = $('fmEmail').value.trim(), phone = $('fmPhone').value.trim(), via = fmVia();
@@ -682,20 +716,25 @@ function validateInvite() {
   if (via === '이메일' && !email) err.Email = '이메일 발송을 선택한 경우 이메일은 필수입니다.';
   else if (email && !EMAIL_RE.test(email)) err.Email = '이메일 형식이 올바르지 않습니다.';
   if (via === 'SMS' && !phone) err.Phone = 'SMS 발송을 선택한 경우 휴대폰은 필수입니다.';
-  else if (phone && !PHONE_RE.test(phone)) err.Phone = '휴대폰 형식이 올바르지 않습니다. (예: 010-1234-5678)';
+  else if (phone && !PHONE_RE.test(phone)) err.Phone = '휴대폰 형식이 올바르지 않습니다. (예: 010-****-****)';
   Object.keys(err).forEach(k => $('err' + k).textContent = err[k]);
   return Object.values(err).every(v => !v) ? { org, name, email, phone: phone ? fmtPhone(phone) : '', via } : null;
 }
 function submitInvite() {
   const v = validateInvite(); if (!v) return;
-  const hist = INVITES.filter(r => norm(r.org) === norm(v.org));
-  if (hist.length && !fmFromExpired) {
+  const block = blockOfOrg(v.org);
+  if (block) { fmDupCheck(); showToast(blockMsg(block), false); return; }
+  const hist = INVITES.filter(r => norm(r.org) === norm(v.org));          // 남은 이력은 만료·취소뿐
+  const sameAsExpired = fmFromExpired && norm(v.org) === norm(fmSourceOrg);   // 만료 건의 새 초대는 확인 생략, 기관명을 바꾸면 확인
+  if (hist.length && !sameAsExpired) {
     askConfirm({ icon:'⚠️', bg:'#FEF3C7', title:'이미 초대 이력이 있는 기관입니다', desc:`<b>${esc(v.org)}</b>의 기존 초대 ${hist.length}건(최근: ${ST[hist.sort((a, b) => lastSent(b).localeCompare(lastSent(a)))[0].status].label})이 있습니다.<br>중복 발송이 아닌지 확인해 주세요. 그래도 새 초대를 발송하시겠습니까?`, ok:'새 초대 발송', cls:'cm-ok-warn', onOk() { doSend(v); } });
     return;
   }
   doSend(v);
 }
 function doSend(v) {
+  const block = blockOfOrg(v.org);                      // 최종 발송 직전 공통 검사
+  if (block) { fmDupCheck(); showToast(blockMsg(block), false); return; }
   INVITES.unshift({ id: nextId++, org: v.org, name: v.name, email: v.email, phone: v.phone, via: v.via, sentAt: nowStr(), status: 'pending', resends: [] });
   closeInviteModal();
   $('fOrg').value = ''; $('fType').value = ''; $('fStatus').value = ''; $('fFrom').value = ''; $('fTo').value = '';   // 신규 건이 보이도록 조건 해제

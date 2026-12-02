@@ -402,7 +402,7 @@ tr.row-sel td { background: var(--accent-primary-light); }
 <div class="nav-sub" id="subOrg" style="display:none">
   <div class="nav-item" onclick="location.href='org-admin.html'">기관 조회</div>
   <div class="nav-item" onclick="location.href='org-admin.html#approval'">기관 승인 관리 <span class="nav-badge">5</span></div>
-  <div class="nav-item" onclick="location.href='org-admin.html#membership'">멤버십 관리</div>
+  <div class="nav-item" onclick="location.href='org-admin.html#membership'" style="opacity:0.55">멤버십관리(Ver2)</div>
   <div class="nav-item" onclick="var s=document.getElementById('sub-invite'),o=s.style.display==='block';s.style.display=o?'none':'block';this.querySelector('.nav-chevron').style.transform=o?'':'rotate(90deg)'" style="cursor:pointer">초대관리<svg class="nav-chevron" width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-left:auto;opacity:0.5;transition:transform 0.2s;flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg></div>
   <div id="sub-invite" style="display:none;background:rgba(0,0,0,0.12)">
     <div class="nav-item" onclick="location.href='service-invitation-admin.html'" style="cursor:pointer;padding-left:60px">서비스 초대관리</div>

@@ -1,7 +1,7 @@
 /* 사이드바 공용: 외부 관리자 페이지 이동 링크
    - 기관운영관리: 기관이 직접 운영하는 관리자 페이지로 이동합니다.
    - 주소는 이 파일의 ORG_OPS_ADMIN_URL 한 곳에서만 관리합니다. */
-window.ORG_OPS_ADMIN_URL = ''; // TODO: 기관 관리자 페이지 주소 확정 후 입력 (예: 'https://...')
+window.ORG_OPS_ADMIN_URL = 'org-dashboard.html'; // 기관 관리자 페이지(프로토타입). 운영 주소 확정 시 'https://...' 로 교체
 
 function goOrgOpsAdmin() {
   var url = window.ORG_OPS_ADMIN_URL;
@@ -13,5 +13,5 @@ function goOrgOpsAdmin() {
     setTimeout(function () { t.remove(); }, 3800);
     return;
   }
-  window.open(url, '_blank', 'noopener');
+  location.href = url; // 같은 탭에서 기관 관리자 페이지로 이동
 }

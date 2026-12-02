@@ -264,6 +264,8 @@ tbody tr:hover { background:#FBFCFF; }
 .pg-btn.active { background:var(--accent-primary); color:#fff; border-color:var(--accent-primary); font-weight:700; }
 .pg-btn:disabled { opacity:.38; cursor:not-allowed; }
 .drawer { width:640px; max-width:100vw; }
+/* 상세 패널이 열려 있으면 토스트를 하단 버튼 위로 올림 */
+#drawerOverlay.show ~ .toast-wrap { bottom:84px; }
 </style>
 </head>
 <body>
@@ -312,7 +314,7 @@ tbody tr:hover { background:#FBFCFF; }
     <div class="nav-sub" id="sub-org" style="display:block">
       <div class="nav-item " onclick="location.href='org-admin.html'" style="cursor:pointer">기관 조회</div>
       <div class="nav-item " onclick="location.href='org-admin.html#approval'" style="cursor:pointer">기관 승인 관리 <span class="nav-badge">5</span></div>
-      <div class="nav-item " onclick="location.href='org-admin.html#membership'" style="cursor:pointer">멤버십 관리</div>
+      <div class="nav-item " onclick="location.href='org-admin.html#membership'" style="cursor:pointer;opacity:0.55">멤버십관리(Ver2)</div>
       <div class="nav-item" onclick="var s=document.getElementById('sub-invite'),o=s.style.display==='block';s.style.display=o?'none':'block';this.querySelector('.nav-chevron').style.transform=o?'':'rotate(90deg)'" style="cursor:pointer">초대관리<svg class="nav-chevron" width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-left:auto;opacity:0.5;transition:transform 0.2s;flex-shrink:0;transform:rotate(90deg)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg></div>
       <div id="sub-invite" style="display:block;background:rgba(0,0,0,0.12)">
         <div class="nav-item" onclick="location.href='service-invitation-admin.html'" style="cursor:pointer;padding-left:60px">서비스 초대관리</div>
@@ -368,7 +370,7 @@ tbody tr:hover { background:#FBFCFF; }
       <span class="breadcrumb-current">기관별 초대현황</span>
     </div>
     <div class="topbar-actions">
-      <button class="icon-btn"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg></button>
+      <button class="icon-btn" id="btnRefresh" title="새로고침" onclick="refreshStatus()"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg></button>
       <button class="icon-btn" style="position:relative"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg><span class="notif-dot"></span></button>
       <div class="topbar-divider"></div>
       <div class="topbar-profile">
@@ -406,7 +408,7 @@ tbody tr:hover { background:#FBFCFF; }
         <thead><tr><th>기관명</th><th>학부모</th><th>교직원</th><th>확인 필요</th><th>최근 활동</th><th>관리</th></tr></thead>
         <tbody id="oTbody"></tbody>
       </table></div>
-      <div class="tbl-note">학부모 = 가입 명수 · 초대중 반 수 (반 단위 마스터 링크) · 교직원 = 대기 건 · 완료 명</div>
+      <div class="tbl-note">학부모 = 가입 명수 · 초대중 반 수 (반별 공용 링크) · 교직원 = 대기 건 · 완료 명 · 확인 필요 = 교직원 초대 만료 건</div>
     </div>
 
   </div><!-- /content -->
@@ -443,12 +445,14 @@ tbody tr:hover { background:#FBFCFF; }
 <script>
 // ══════════════════════════════════════════════════════════════════
 // 초대 관리 (슈퍼관리자): 전체 초대 현황 조회 + 예외 처리
-//  - 학부모: 반 단위 마스터 링크 (status: none/active/stopped/expired, '가입 완료' 없음)
+//  - 학부모: 반별 공용 링크 1개 (status: none/active/stopped, 유효기간 없음, '가입 완료' 없음)
+//  - 중단·재활성화·재생성은 기존 가입 학부모의 연결 상태를 바꾸지 않음
+//  - 확인 필요 = 교직원 초대 만료 건
 //  - 교직원: 개인별 1회성 링크   (status: pending/used/expired/cancelled)
 //  - 재발송 = 동일 링크 재전달(링크·만료일·상태 유지) / 재생성 = 기존 링크 무효화 + 신규 발급
 // ══════════════════════════════════════════════════════════════════
 const ME = '슈퍼관리자';
-const PARENT_DAYS = 30, TEACHER_DAYS = 7, EXTEND_DAYS = 7;
+const TEACHER_DAYS = 7, EXTEND_DAYS = 7;        // 교직원 초대 전용
 const pad = n => String(n).padStart(2,'0');
 const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const todayISO = () => isoDate(new Date());
@@ -472,59 +476,59 @@ const ORGS = [
 ];
 const orgOf = id => ORGS.find(o=>o.id===id);
 
-const PSTAT = {none:'초대 전', active:'초대 가능', stopped:'초대 중단', expired:'만료'};
-const PCLS  = {none:'s-none', active:'s-active', stopped:'s-stopped', expired:'s-expired'};
+const PSTAT = {none:'초대 전', active:'초대 가능', stopped:'초대 중단'};
+const PCLS  = {none:'s-none', active:'s-active', stopped:'s-stopped'};
 const TSTAT = {pending:'초대 중', used:'가입 완료', expired:'만료', cancelled:'취소'};
 const TCLS  = {pending:'s-pending', used:'s-used', expired:'s-expired', cancelled:'s-cancel'};
 const pBadge = s => `<span class="status-badge ${PCLS[s]}"><span class="sdot"></span>${PSTAT[s]}</span>`;
 const tBadge = s => `<span class="status-badge ${TCLS[s]}"><span class="sdot"></span>${TSTAT[s]}</span>`;
 
 // ── 샘플 데이터 (날짜는 오늘 기준 상대값으로 생성) ─────────────────────
-// [orgId, 반, 담임, 링크상태, 재원원아, 가입멤버, 생성(며칠 전), 만료(오늘 기준 ±일)]
+// [orgId, 반, 담임, 링크상태, 재원원아, 가입멤버, 링크 생성(며칠 전)]
 const PSEED = [
-  [1,'햇님반','김지은','active', 20,15, 60, 30],
-  [1,'새싹반','이수아','active', 18,10, 55, 25],
-  [1,'미소반','박민준','active', 15, 8, 50,  4],
-  [1,'별빛반','최지영','stopped',16, 6, 70, 10],
-  [1,'열매반','정다혜','none',   14, 0,  0,  0],
-  [2,'꽃잎반','한소희','active', 20,18, 80, 20],
-  [2,'나비반','오준석','active', 18,12, 75,  2],
-  [2,'무지개반','서지현','expired',20,10, 90, -3],
-  [2,'달님반','장민호','stopped',16, 8, 85,-10],
-  [3,'토끼반','임수연','active', 15, 7, 40, 18],
-  [3,'곰돌이반','조현준','stopped',12, 5, 45, 12],
-  [3,'사자반','윤다인','none',   14, 0,  0,  0],
-  [4,'파랑반','강지훈','active', 18,10, 33, 27],
-  [4,'초록반','황소연','active', 15, 8, 30,  9],
-  [4,'노랑반','신민재','stopped',14, 6, 62, 15],
-  [4,'빨강반','류지은','expired',12, 3, 70, -5],
-  [4,'보라반','문성호','none',   15, 0,  0,  0],
-  [4,'주황반','안지현','none',   13, 0,  0,  0],
-  [5,'꿈나무반','배현우','none',  15, 0,  0,  0],
-  [5,'씨앗반','권수아','none',    12, 0,  0,  0],
-  [5,'새싹반','홍민준','active', 14, 2, 14, 16],
+  [1,'햇님반','김지은','active', 20,15, 14],
+  [1,'새싹반','이수아','active', 18,10, 5],
+  [1,'미소반','박민준','active', 15, 8,  26],
+  [1,'별빛반','최지영','stopped',16, 6, 20],
+  [1,'열매반','정다혜','none',   14, 0,  0],
+  [2,'꽃잎반','한소희','active', 20,18,  28],
+  [2,'나비반','오준석','active', 18,12, 12],
+  [2,'무지개반','서지현','active',20,10, 33],
+  [2,'달님반','장민호','stopped',16, 8,  24],
+  [3,'토끼반','임수연','active', 15, 7, 12],
+  [3,'곰돌이반','조현준','stopped',12, 5, 18],
+  [3,'사자반','윤다인','none',   14, 0,  0],
+  [4,'파랑반','강지훈','active', 18,10, 3],
+  [4,'초록반','황소연','active', 15, 8,  21],
+  [4,'노랑반','신민재','stopped',14, 6, 15],
+  [4,'빨강반','류지은','active',12, 3, 35],
+  [4,'보라반','문성호','none',   15, 0,  0],
+  [4,'주황반','안지현','none',   13, 0,  0],
+  [5,'꿈나무반','배현우','none',  15, 0,  0],
+  [5,'씨앗반','권수아','none',    12, 0,  0],
+  [5,'새싹반','홍민준','active', 14, 2, 14],
 ];
 const P_NAMES = ['이해연','박수진','최현우','김아영','정수진','오민지','강유진','윤채원','나에리','서지아','한가은','조은서','임나래','신보라','문지현','배소영','권예은','노하나','류세아','홍미래'];
 const C_NAMES = ['이지우','박민준','최수아','김도윤','정하린','오서준','강예린','윤지호','나하윤','서도현','한서윤','조시우','임하준','신유나','문지안','배서연','권하율','노지후','류아린','홍도하'];
 const AV = ['#4361EE,#7C3AED','#10B981,#3B82F6','#F59E0B,#EF4444','#8B5CF6,#A78BFA','#EC4899,#F43F5E','#06B6D4,#0EA5E9'];
 
 const PARENT_LINKS = PSEED.map((r,i)=>{
-  const [orgId,cls,teacher,status,children,joined,createdAgo,expOff] = r;
+  const [orgId,cls,teacher,status,children,joined,createdAgo] = r;
   const has = status!=='none';
   const createdAt = has ? addDays(TODAY,-createdAgo) : '';
-  const expiresAt = has ? addDays(TODAY,expOff) : '';
   const members = [];
   for(let k=0;k<joined;k++){
-    const days = Math.max(0, diffDays(TODAY,createdAt));
+    // 가입일은 링크를 쓸 수 있던 기간 안으로: 중단 건은 중단일(3일 전) 전, 그 외는 어제까지
+    const lastDay = status==='stopped' ? addDays(TODAY,-4) : addDays(TODAY,-1);
+    const days = Math.max(0, diffDays(lastDay,createdAt));
     members.push({id:`m${i}_${k}`, name:P_NAMES[(i*3+k)%P_NAMES.length], child:C_NAMES[(i*5+k)%C_NAMES.length],
       joinedAt:addDays(createdAt, Math.min(days, Math.floor(k*days/Math.max(1,joined)))), status:'active', av:AV[k%AV.length]});
   }
   const org = orgOf(orgId), history = [];
   if(has) history.push({at:createdAt+'T09:10', by:`${teacher} 선생님`, action:'링크 생성'});
   if(status==='stopped') history.push({at:addDays(TODAY,-3)+'T14:20', by:`${org.director} 원장`, action:'링크 중단'});
-  if(status==='expired') history.push({at:expiresAt+'T00:00', by:'시스템', action:'유효기간 만료'});
   return {id:'p'+(i+1), orgId, org:org.name, cls, teacher, status, children, link: has?`https://kids.school.com/pl${i+1}${['Ax','Bk','Cm','Dn'][i%4]}${9-i%9}`:'',
-    createdAt, expiresAt, members, invalidLinks:[], history};
+    createdAt, members, invalidLinks:[], history};
 });
 // 샘플: 연결 해제 이력이 있는 멤버 / 슈퍼관리자 처리 이력
 (function(){
@@ -532,6 +536,7 @@ const PARENT_LINKS = PSEED.map((r,i)=>{
   p.members.push({id:'m0_x', name:'백지윤', child:'백서아', joinedAt:addDays(p.createdAt,3), status:'disconnected', disconnectedAt:addDays(TODAY,-9), av:AV[2]});
   p.history.push({at:addDays(TODAY,-9)+'T11:05', by:`${p.teacher} 선생님`, action:'학부모 백지윤 기관 연결 해제'});
   const q = PARENT_LINKS[6];
+  q.history[0].at = addDays(TODAY,-40)+'T09:10';   // 최초 링크 생성(현재 링크 생성일은 재생성일)
   q.invalidLinks.push({link:'https://kids.school.com/old7Qz', at:addDays(TODAY,-12)+'T14:32'});
   q.history.push({at:addDays(TODAY,-12)+'T14:20', by:`${orgOf(2).director} 원장`, action:'링크 중단'});
   q.history.push({at:addDays(TODAY,-12)+'T14:32', by:ME, action:'링크 재생성'});
@@ -547,7 +552,9 @@ for(let i=0;i<28;i++){
   const orgId = (i%5)+1, org = orgOf(orgId), list = CLS_BY_ORG[orgId], c = list[i%list.length];
   const role = ROLES[(i>>1)%ROLES.length]; let status = T_STS[i%8];
   if(orgId===5 && (status==='expired' || status==='cancelled')) status = i%2 ? 'used' : 'pending';   // 샘플: 푸른숲어린이집은 이상 없음(정상)
-  const ago = status==='pending' ? i%6 : status==='used' ? 3+(i%15) : status==='expired' ? 9+(i%10) : 1+(i%6);
+  // 이력이 오늘 이후가 되지 않도록 발급은 어제 이전, 재발송·취소가 있는 건은 2일 전 이전
+  let ago = status==='pending' ? 1+(i%6) : status==='used' ? 4+(i%15) : status==='expired' ? 9+(i%10) : 2+(i%5);
+  if(status==='pending' && i%4===0) ago = Math.max(2, ago);
   const issuedAt = addDays(TODAY,-ago), expiresAt = addDays(issuedAt,TEACHER_DAYS);
   const invitedBy = role==='보조교사' ? `${c.teacher} 선생님` : `${org.director} 원장`;
   const nm = T_NAMES[i%T_NAMES.length];
@@ -562,11 +569,10 @@ for(let i=0;i<28;i++){
   TEACHER_INVITES.push(t);
 }
 // 샘플: 슈퍼관리자 재생성 이력이 있는 건
-(function(){ const t = TEACHER_INVITES.find(x=>x.status==='pending'); t.invalidLinks.push({link:'https://kids.school.com/oldTc1', at:addDays(TODAY,-1)+'T16:02'}); t.history.push({at:addDays(TODAY,-1)+'T16:02', by:ME, action:'링크 재생성'}); })();
+(function(){ const t = TEACHER_INVITES.find(x=>x.status==='pending'); t.issuedAt = addDays(TODAY,-1); t.expiresAt = addDays(t.issuedAt,TEACHER_DAYS); t.invalidLinks.push({link:'https://kids.school.com/oldTc1', at:addDays(TODAY,-1)+'T16:02'}); t.history.push({at:addDays(TODAY,-1)+'T16:02', by:ME, action:'링크 재생성'}); })();
 
-// 유효기간이 지난 유효 링크는 자동 만료 처리
+// 유효기간이 지난 교직원 초대는 자동 만료 처리 (학부모 링크는 유효기간 없음)
 (function autoExpire(){
-  PARENT_LINKS.forEach(p=>{ if(p.status==='active' && p.expiresAt < TODAY){ p.status='expired'; p.history.push({at:p.expiresAt+'T00:00', by:'시스템', action:'유효기간 만료'}); } });
   TEACHER_INVITES.forEach(t=>{ if(t.status==='pending' && t.expiresAt < TODAY){ t.status='expired'; t.history.push({at:t.expiresAt+'T00:00', by:'시스템', action:'유효기간 만료'}); } });
 })();
 
@@ -585,14 +591,7 @@ const mmdd = s => s ? s.slice(5,10).replace('-','.') : '-';
 // ── 기관 단위 집계 ─────────────────────────────────────────────────
 function attentionOf(orgId){
   const a = [];
-  PARENT_LINKS.filter(p=>p.orgId===orgId).forEach(p=>{
-    if(p.status==='expired') a.push({kind:'parent', id:p.id, label:`${p.cls} 링크 만료`});
-    else if(p.status==='stopped') a.push({kind:'parent', id:p.id, label:`${p.cls} 초대 중단`});
-  });
-  TEACHER_INVITES.filter(t=>t.orgId===orgId).forEach(t=>{
-    if(t.status==='expired') a.push({kind:'teacher', id:t.id, label:`${t.cls} ${t.role} 초대 만료`});
-    else if(t.status==='cancelled') a.push({kind:'teacher', id:t.id, label:`${t.cls} ${t.role} 초대 취소`});
-  });
+  TEACHER_INVITES.filter(t=>t.orgId===orgId && t.status==='expired').forEach(t=>a.push({kind:'teacher', id:t.id, label:`${t.cls} ${t.role} 초대 만료`}));
   return a;
 }
 function orgStats(org){
@@ -663,7 +662,7 @@ function exportOrgCsv(orgId, tab){
   const org = orgOf(orgId); if(!org) return;
   if(tab==='parent'){
     const rows = PARENT_LINKS.filter(p=>p.orgId===orgId && (!drawerRef||!drawerRef.f.pStatus||p.status===drawerRef.f.pStatus));
-    downloadCsv(`${org.name}_학부모초대_${TODAY}.csv`, [['반','담임교사','링크 상태','가입 학부모(명)','링크 생성일','링크 만료일']].concat(rows.map(p=>[p.cls,p.teacher,PSTAT[p.status],joinedCount(p),dispD(p.createdAt),dispD(p.expiresAt)])));
+    downloadCsv(`${org.name}_학부모초대_${TODAY}.csv`, [['반','담임교사','링크 상태','가입 학부모(명)','링크 생성일']].concat(rows.map(p=>[p.cls,p.teacher,PSTAT[p.status],joinedCount(p),dispD(p.createdAt)])));
   } else {
     const rows = TEACHER_INVITES.filter(t=>t.orgId===orgId && (!drawerRef||!drawerRef.f.tRole||t.role===drawerRef.f.tRole) && (!drawerRef||!drawerRef.f.tStatus||t.status===drawerRef.f.tStatus));
     downloadCsv(`${org.name}_교직원초대_${TODAY}.csv`, [['역할','반','수신자/초대 대상','초대한 사람','발급일','만료일','상태']].concat(rows.map(t=>[t.role,t.cls,t.target,t.invitedBy,dispD(t.issuedAt),dispD(t.expiresAt),TSTAT[t.status]])));
@@ -688,26 +687,20 @@ function askConfirm(o){
 function execCm(){ const cb = cmCb; closeCm(); if(cb) cb(); }
 function closeCm(){ cmCb = null; $('cmOverlay').classList.remove('show'); }
 
-// ── 학부모(마스터 링크) 처리 ───────────────────────────────────────
+// ── 학부모(반별 공용 링크) 처리 ───────────────────────────────────────
 function parentStop(id){
   const p = findP(id); if(!p || p.status!=='active') return;
-  askConfirm({icon:'⏸️', bg:'#FEF3C7', title:`"${p.org} ${p.cls}" 링크를 중단하시겠습니까?`, desc:'중단 중에는 해당 링크로 신규 가입을 할 수 없습니다.<br>필요 시 다시 활성화할 수 있습니다.', ok:'링크 중단', cls:'cm-ok-warn',
+  askConfirm({icon:'⏸️', bg:'#FEF3C7', title:`"${p.org} ${p.cls}" 링크를 중단하시겠습니까?`, desc:'중단 중에는 해당 링크로 신규 가입을 할 수 없습니다.<br>다시 활성화하면 기존 링크를 그대로 사용합니다.<br><b>이미 가입한 학부모의 연결은 유지됩니다.</b>', ok:'링크 중단', cls:'cm-ok-warn',
     onOk:()=>{ p.status='stopped'; addHistory(p, ME, '링크 중단'); showToast('링크가 중단되었습니다.'); refreshAll(); }});
 }
 function parentReactivate(id){
   const p = findP(id); if(!p || p.status!=='stopped') return;
-  if(p.expiresAt < TODAY){ showToast('유효기간이 지나 활성화할 수 없습니다. 링크를 재생성하세요.', false); return; }
-  p.status='active'; addHistory(p, ME, '링크 재활성화'); showToast('링크가 다시 활성화되었습니다.'); refreshAll();
-}
-function parentExtend(id){
-  const p = findP(id); if(!p || p.status!=='active') return;
-  p.expiresAt = addDays(p.expiresAt, EXTEND_DAYS); addHistory(p, ME, `유효기간 +${EXTEND_DAYS}일 연장 (${dispD(p.expiresAt)}까지)`);
-  showToast(`유효기간이 ${dispD(p.expiresAt)}까지 연장되었습니다.`); refreshAll();
+  p.status='active'; addHistory(p, ME, '링크 재활성화'); showToast('기존 링크가 다시 활성화되었습니다. (가입 학부모 연결 유지)'); refreshAll();
 }
 function parentRegen(id){
   const p = findP(id); if(!p || p.status==='none') return;
-  askConfirm({icon:'🔄', bg:'#EEF1FD', title:`"${p.org} ${p.cls}" 링크를 재생성하시겠습니까?`, desc:'기존 링크는 <b>즉시 무효화</b>되고 새 링크와 만료일이 발급됩니다.<br>새 링크를 학부모에게 다시 공유해야 합니다.', ok:'링크 재생성', cls:'cm-ok-primary',
-    onOk:()=>{ if(p.link) p.invalidLinks.push({link:p.link, at:nowDT()}); p.link=newLink(); p.createdAt=TODAY; p.expiresAt=addDays(TODAY,PARENT_DAYS); p.status='active';
+  askConfirm({icon:'🔄', bg:'#EEF1FD', title:`"${p.org} ${p.cls}" 링크를 재생성하시겠습니까?`, desc:'기존 링크는 <b>즉시 무효화</b>되고 새 링크가 발급됩니다.<br>새 링크를 학부모에게 다시 공유해야 합니다.<br><b>이미 가입한 학부모의 연결은 유지됩니다.</b>', ok:'링크 재생성', cls:'cm-ok-primary',
+    onOk:()=>{ if(p.link) p.invalidLinks.push({link:p.link, at:nowDT()}); p.link=newLink(); p.createdAt=TODAY; p.status='active';
       addHistory(p, ME, '링크 재생성'); showToast('새 링크가 생성되었습니다. 기존 링크는 무효화되었습니다.'); refreshAll(); }});
 }
 function memberDisconnect(pid, mid){
@@ -743,12 +736,12 @@ function teacherRegen(id){
 const copyIcon = `<svg width="11" height="11" fill="none" stroke="var(--accent-primary)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>`;
 const linkSvg = c => `<svg width="14" height="14" fill="none" stroke="${c}" viewBox="0 0 24 24" style="flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>`;
 function field(label, val, mono){ return `<div class="drawer-field"><div class="drawer-label">${label}</div><div class="drawer-val" ${mono?'style="font-family:\'JetBrains Mono\',monospace;font-size:12px"':''}>${val}</div></div>`; }
-function linkSection(item, valid, emptyMsg){
+function linkSection(item, valid, emptyMsg, offMsg){
   if(!item.link) return `<div class="link-box" style="border-style:dashed"><span class="link-box-url" style="color:var(--text-muted)">${emptyMsg}</span></div>`;
   const inv = item.invalidLinks.length ? `<div style="margin-top:10px"><div class="drawer-label" style="margin-bottom:4px">무효화된 이전 링크 (${item.invalidLinks.length})</div>${item.invalidLinks.map(x=>`<div class="link-box expired" style="margin-bottom:4px;padding:6px 10px"><span class="link-box-url" style="font-size:11px">${esc(x.link)}</span><span style="font-size:10.5px;color:var(--text-muted);white-space:nowrap">${dispDT(x.at)}</span></div>`).join('')}</div>` : '';
   return `<div class="link-box ${valid?'':'expired'}" id="drawerLinkBox">${linkSvg(valid?'var(--accent-primary)':'var(--text-muted)')}<span class="link-box-url" id="drawerLink">${esc(item.link)}</span>
-    <button class="copy-btn" title="링크 복사" onclick="copyLink('${esc(item.link)}')">${copyIcon}</button></div>
-    ${valid?'':'<div style="font-size:11.5px;color:var(--text-muted);margin-top:6px">현재 사용할 수 없는 링크입니다. 필요하면 링크를 재생성하세요.</div>'}${inv}`;
+    ${valid ? `<button class="copy-btn" title="링크 복사" onclick="copyLink('${esc(item.link)}')">${copyIcon}</button>` : ''}</div>
+    ${valid?'':`<div style="font-size:11.5px;color:var(--text-muted);margin-top:6px">${offMsg || '현재 사용할 수 없는 링크입니다. 필요하면 링크를 재생성하세요.'}</div>`}${inv}`;
 }
 function historySection(item){
   const list = item.history.map((h,i)=>({...h,i})).sort((a,b)=>b.at.localeCompare(a.at) || b.i-a.i);
@@ -761,7 +754,8 @@ function historySection(item){
 function openOrg(orgId, tab){ drawerRef = {orgId, tab: tab||'parent', sub:null, f:{pStatus:'', tRole:'', tStatus:''}}; renderDrawer(); $('drawerOverlay').classList.add('show'); }
 function openDrawer(kind, id){            // 항목(반/초대건) 상세로 바로 진입 (뒤로가기 = 기관 상세)
   const it = kind==='parent' ? findP(id) : findT(id); if(!it) return;
-  drawerRef = {orgId:it.orgId, tab:kind, sub:{kind,id}, f:{pStatus:'', tRole:'', tStatus:''}}; renderDrawer(); $('drawerOverlay').classList.add('show');
+  const keep = drawerRef && drawerRef.orgId===it.orgId ? drawerRef.f : {pStatus:'', tRole:'', tStatus:''};   // 같은 기관 안에서는 목록 필터 유지
+  drawerRef = {orgId:it.orgId, tab:kind, sub:{kind,id}, f:keep}; renderDrawer(); $('drawerOverlay').classList.add('show');
 }
 function closeDrawer(){ drawerRef = null; $('drawerOverlay').classList.remove('show'); }
 function backToOrg(){ if(drawerRef){ drawerRef.sub = null; renderDrawer(); } }
@@ -794,7 +788,7 @@ function renderOrgDrawer(){
       ${rows.length ? rows.map(p=>`<tr style="cursor:pointer" onclick="openDrawer('parent','${p.id}')"><td style="font-weight:700">${esc(p.cls)}</td><td>${pBadge(p.status)}</td><td>${joinedCount(p)}명</td>
         <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openDrawer('parent','${p.id}')">상세</button></td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center;padding:28px;color:var(--text-muted)">해당하는 반이 없습니다.</td></tr>'}
       </tbody></table></div>
-      <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px">단위: 반 마스터 링크 · 가입 학부모는 가입 후 자녀정보를 입력한 명수</div>`;
+      <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px">단위: 반별 공용 링크 1개 · 가입 학부모는 가입 후 자녀정보를 입력한 명수</div>`;
   } else {
     const rows = orgTeacherList();
     list = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
@@ -842,11 +836,10 @@ function renderParentDrawer(p){
   $('drawerBody').innerHTML = `
     <div class="drawer-section"><div class="drawer-sec-title">기본 정보</div><div class="drawer-grid">
       ${field('기관명', esc(p.org))}${field('반명', esc(p.cls))}${field('담임교사', esc(p.teacher))}${field('링크 상태', pBadge(p.status))}
-      ${field('링크 생성일', dispD(p.createdAt), true)}${field('링크 만료일', dispD(p.expiresAt)+ddayLabel(p.expiresAt,p.status==='active'), true)}
-      ${field('가입 학부모', `${joinedCount(p)}명`)}
+      ${field('링크 생성일', dispD(p.createdAt), true)}${field('가입 학부모', `${joinedCount(p)}명`)}
     </div></div>
-    <div class="drawer-section"><div class="drawer-sec-title">초대 링크 (반 마스터 링크)</div>
-      ${linkSection(p, p.status==='active', '아직 링크가 생성되지 않았습니다. (초대 링크는 앱에서 생성됩니다)')}
+    <div class="drawer-section"><div class="drawer-sec-title">초대 링크 (반별 공용 링크)</div>
+      ${linkSection(p, p.status==='active', '아직 링크가 생성되지 않았습니다. (초대 링크는 앱에서 생성됩니다)', '초대가 중단되어 사용할 수 없습니다. 다시 활성화하면 이 링크를 그대로 사용합니다.')}
     </div>
     <div class="drawer-section">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div class="drawer-sec-title" style="margin-bottom:0">가입 학부모 ${joinedCount(p)}명</div>
@@ -855,9 +848,8 @@ function renderParentDrawer(p){
     </div>
     ${historySection(p)}`;
   const acts = {
-    active:  `<button class="btn btn-warn" onclick="parentStop('${p.id}')">링크 중단</button><button class="btn btn-ghost" onclick="parentExtend('${p.id}')">유효기간 연장 (+${EXTEND_DAYS}일)</button><button class="btn btn-primary" onclick="parentRegen('${p.id}')">링크 재생성</button>`,
+    active:  `<button class="btn btn-warn" onclick="parentStop('${p.id}')">링크 중단</button><button class="btn btn-primary" onclick="parentRegen('${p.id}')">링크 재생성</button>`,
     stopped: `<button class="btn btn-ghost" onclick="parentReactivate('${p.id}')">다시 활성화</button><button class="btn btn-primary" onclick="parentRegen('${p.id}')">링크 재생성</button>`,
-    expired: `<button class="btn btn-primary" onclick="parentRegen('${p.id}')">링크 재생성</button>`,
     none: ''
   }[p.status];
   $('drawerFoot').innerHTML = `<button class="btn btn-ghost" onclick="closeDrawer()">닫기</button>${acts}`;
@@ -902,6 +894,12 @@ function showToast(msg, ok=true){
 }
 
 window.addEventListener('DOMContentLoaded', () => { renderKpi(); applyOrgs(); });
+document.addEventListener('keydown', e => {                 // Esc: 확인 모달 → 상세 패널 순으로 닫기
+  if(e.key !== 'Escape') return;
+  if($('cmOverlay').classList.contains('show')) closeCm();
+  else if($('drawerOverlay').classList.contains('show')) closeDrawer();
+});
+function refreshStatus(){ refreshAll(); showToast('목록을 새로고침했습니다.'); }
 
 </script>
 <script src="nav-links.js"></script>

@@ -456,19 +456,28 @@ tr.row-sel td { background: #EEF1FD; }
   max-width: 100%;
   overflow-x: hidden;
 }
-#approvalModal .dp-info-table {
+#approvalModal .dp-info-table,
+#rejectReasonModal .dp-info-table,
+#membershipModal .dp-info-table {
   width: 100%;
   max-width: 100%;
   min-width: 0;
   table-layout: fixed;
 }
-#approvalModal .dp-info-table td {
+#approvalModal .dp-info-table td,
+#rejectReasonModal .dp-info-table td,
+#membershipModal .dp-info-table td {
   min-width: 0;
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
-#approvalModal .dp-info-table td.label { width: 120px; }
+#approvalModal .dp-info-table td.label,
+#rejectReasonModal .dp-info-table td.label,
+#membershipModal .dp-info-table td.label { width: 120px; }
+/* 승인 관리 선택 열: 좁은 화면에서 체크박스 옆에 말줄임표가 생기지 않도록 여백 조정 */
+#page-approval th:first-child,
+#page-approval td:first-child { padding-left: 12px; padding-right: 4px; text-overflow: clip; }
 
 /* ════ DETAIL SLIDE ════ */
 .detail-page {
@@ -778,6 +787,19 @@ tr.row-sel td { background: #EEF1FD; }
 }
 .reason-textarea:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(67,97,238,0.1); }
 
+/* 멤버십 등급 선택 */
+.status-form { display: flex; flex-direction: column; gap: 14px; }
+.status-option {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+  border: 2px solid var(--border-light); border-radius: var(--radius-md);
+  cursor: pointer; transition: all 0.15s;
+}
+.status-option:hover { border-color: var(--border-medium); }
+.status-option.selected { border-color: var(--accent-primary); background: var(--accent-primary-light); }
+.status-option input[type="radio"] { accent-color: var(--accent-primary); width: 16px; height: 16px; }
+.status-option-label { font-size: 13.5px; font-weight: 600; }
+.status-option-desc { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
 /* Toast */
 .toast {
   position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(20px);
@@ -955,7 +977,7 @@ tr.row-sel td { background: #EEF1FD; }
     <div class="nav-sub" id="sub-org" style="block">
       <div class="nav-item active" onclick="location.href='org-admin.html'" style="cursor:pointer">기관 조회</div>
       <div class="nav-item " onclick="location.href='org-admin.html#approval'" style="cursor:pointer">기관 승인 관리 <span class="nav-badge">5</span></div>
-      <div class="nav-item " onclick="location.href='org-admin.html#membership'" style="cursor:pointer">멤버십 관리</div>
+      <div class="nav-item " onclick="location.href='org-admin.html#membership'" style="cursor:pointer;opacity:0.55">멤버십관리(Ver2)</div>
       <div class="nav-item" onclick="var s=document.getElementById('sub-invite'),o=s.style.display==='block';s.style.display=o?'none':'block';this.querySelector('.nav-chevron').style.transform=o?'':'rotate(90deg)'" style="cursor:pointer">초대관리<svg class="nav-chevron" width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-left:auto;opacity:0.5;transition:transform 0.2s;flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg></div>
       <div id="sub-invite" style="display:none;background:rgba(0,0,0,0.12)">
         <div class="nav-item" onclick="location.href='service-invitation-admin.html'" style="cursor:pointer;padding-left:60px">서비스 초대관리</div>
@@ -1010,7 +1032,7 @@ tr.row-sel td { background: #EEF1FD; }
       <span class="breadcrumb-current" id="breadcrumbCurrent">기관 조회</span>
     </nav>
     <div class="topbar-actions">
-      <button class="icon-btn" title="새로고침" onclick="showToast('데이터를 새로고침했습니다.')">
+      <button class="icon-btn" title="새로고침" id="btnRefresh" onclick="refreshOrgScreen()">
         <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
       </button>
       <button class="icon-btn" title="알림" style="position:relative">
@@ -1040,60 +1062,60 @@ tr.row-sel td { background: #EEF1FD; }
       <!-- 전체 기관 -->
       <div class="sum-card card-total" onclick="filterByCard('all')">
         <div class="sum-card-label"><span class="dot-icon"></span>전체 기관</div>
-        <div class="sum-card-num">248</div>
+        <div class="sum-card-num" id="sumTotal">0</div>
         <div class="sum-card-footer">
           <span>이번 달 신규</span>
-          <span style="color:#10B981;font-weight:600;margin-left:4px">+7</span>
+          <span style="color:#10B981;font-weight:600;margin-left:4px" id="sumNew">+0</span>
         </div>
       </div>
 
       <!-- 승인 대기 -->
       <div class="sum-card card-wait" onclick="filterByCard('approval')">
         <div class="sum-card-label"><span class="dot-icon"></span>승인 대기</div>
-        <div class="sum-card-num">5</div>
+        <div class="sum-card-num" id="sumPending">0</div>
         <div class="sum-card-footer"><span class="sum-card-link" onclick="event.stopPropagation();filterByCard('approval')">승인 관리 →</span></div>
       </div>
 
       <!-- 유료회원 (멀티+정회원 합산) -->
       <div class="sum-card card-paid" onclick="filterByCard('paid')">
         <div class="sum-card-label"><span class="dot-icon"></span>유료회원</div>
-        <div class="sum-card-num">160</div>
+        <div class="sum-card-num" id="sumPaid">0</div>
         <!-- 비율 바 -->
         <div class="paid-breakdown">
-          <div class="paid-bar-multi" style="width:30%"></div>
-          <div class="paid-bar-regular" style="width:70%"></div>
+          <div class="paid-bar-multi" id="sumBarMulti" style="width:0"></div>
+          <div class="paid-bar-regular" id="sumBarRegular" style="width:0"></div>
         </div>
         <!-- 멀티/정회원 분기 -->
         <div class="paid-sub-row">
           <div class="paid-sub-item">
             <span class="paid-sub-dot" style="background:#8B5CF6"></span>
             <span>멀티</span>
-            <span class="paid-sub-num" style="margin-left:3px">48</span>
+            <span class="paid-sub-num" style="margin-left:3px" id="sumMulti">0</span>
           </div>
           <div style="width:1px;height:12px;background:var(--border-light)"></div>
           <div class="paid-sub-item">
             <span class="paid-sub-dot" style="background:#3B82F6"></span>
             <span>정회원</span>
-            <span class="paid-sub-num" style="margin-left:3px">112</span>
+            <span class="paid-sub-num" style="margin-left:3px" id="sumRegular">0</span>
           </div>
-          <span class="sum-card-link" style="font-size:11px" onclick="event.stopPropagation();filterByCard('paid')">관리 →</span>
+          <span class="sum-card-link" style="font-size:11px" onclick="event.stopPropagation();filterByCard('paid')">관리(Ver2) →</span>
         </div>
       </div>
 
       <!-- 일반회원 -->
       <div class="sum-card card-basic" onclick="filterByCard('basic')">
         <div class="sum-card-label"><span class="dot-icon"></span>일반회원</div>
-        <div class="sum-card-num">66</div>
+        <div class="sum-card-num" id="sumBasic">0</div>
         <div class="sum-card-footer">
           <span>무료 이용</span>
-          <span style="color:#9CA3AF;margin-left:4px">· 미가입 22</span>
+          <span style="color:#9CA3AF;margin-left:4px">· 미가입 <span id="sumNone">0</span></span>
         </div>
       </div>
 
       <!-- 이용종료 -->
       <div class="sum-card card-end" onclick="filterByCard('end')">
         <div class="sum-card-label"><span class="dot-icon"></span>이용종료</div>
-        <div class="sum-card-num">22</div>
+        <div class="sum-card-num" id="sumEnd">0</div>
         <div class="sum-card-footer"><span>누적 해지</span></div>
       </div>
 
@@ -1181,17 +1203,17 @@ tr.row-sel td { background: #EEF1FD; }
 
     <!-- Summary -->
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px">
-      <div class="sum-card card-wait">
+      <div class="sum-card card-wait" onclick="filterApprovalByCard('승인대기')">
         <div class="sum-card-label"><span class="dot-icon"></span>승인 대기</div>
         <div class="sum-card-num" id="approvalPendingCount">0</div>
         <div class="sum-card-footer">즉시 처리 필요</div>
       </div>
-      <div class="sum-card card-inuse">
+      <div class="sum-card card-inuse" onclick="filterApprovalByCard('승인완료')">
         <div class="sum-card-label"><span class="dot-icon"></span>승인 완료</div>
         <div class="sum-card-num" id="approvalCompletedCount">0</div>
         <div class="sum-card-footer">현재 상태 기준</div>
       </div>
-      <div class="sum-card card-end">
+      <div class="sum-card card-end" onclick="filterApprovalByCard('반려')">
         <div class="sum-card-label"><span class="dot-icon"></span>반려</div>
         <div class="sum-card-num" id="approvalRejectedCount">0</div>
         <div class="sum-card-footer">현재 상태 기준</div>
@@ -1229,7 +1251,7 @@ tr.row-sel td { background: #EEF1FD; }
               <option value="20" selected>20</option><option value="50">50</option><option value="100">100</option>
             </select>
           </label>
-          <button class="btn btn-secondary" id="bulkApprovalBtn" onclick="processBulkApproval()" disabled>일괄 승인</button>
+          <button class="btn btn-secondary" id="bulkApprovalBtn" onclick="openBulkApprovalModal()" disabled>일괄 승인</button>
         </div>
       </div>
       <div class="tbl-wrap">
@@ -1267,20 +1289,20 @@ tr.row-sel td { background: #EEF1FD; }
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
       <div class="sum-card card-multi">
         <div class="sum-card-label"><span class="dot-icon"></span>멀티회원</div>
-        <div class="sum-card-num">48</div>
+        <div class="sum-card-num" id="msMulti">0</div>
       </div>
       <div class="sum-card card-regular">
         <div class="sum-card-label"><span class="dot-icon"></span>정회원</div>
-        <div class="sum-card-num">112</div>
+        <div class="sum-card-num" id="msRegular">0</div>
       </div>
       <div class="sum-card card-basic">
         <div class="sum-card-label"><span class="dot-icon"></span>일반회원</div>
-        <div class="sum-card-num">66</div>
+        <div class="sum-card-num" id="msBasic">0</div>
       </div>
-      <!-- 유료 멤버십 이용률 = (멀티회원 + 정회원) ÷ 전체 기관 × 100 = (48 + 112) ÷ 226 × 100 -->
+      <!-- 유료 멤버십 이용률 = (멀티회원 + 정회원) ÷ 전체 기관 × 100 (유효기간이 끝난 멤버십 제외) -->
       <div class="sum-card" style="--card-accent:#10B981;--card-num:#065F46">
         <div class="sum-card-label"><span class="dot-icon" style="background:#10B981"></span>유료 멤버십 이용률</div>
-        <div class="sum-card-num">70.8%</div>
+        <div class="sum-card-num" id="msRate">0%</div>
         <div class="sum-card-footer">(멀티회원 + 정회원) ÷ 전체 기관</div>
       </div>
     </div>
@@ -1308,7 +1330,7 @@ tr.row-sel td { background: #EEF1FD; }
     <!-- 테이블 -->
     <div class="table-card">
       <div class="table-toolbar">
-        <div class="result-info">전체 기관 <strong>226</strong>건</div>
+        <div class="result-info">전체 기관 <strong id="msResult">0</strong>건</div>
         <div class="toolbar-right">
           <button class="btn btn-secondary" onclick="showToast('엑셀 다운로드 기능 준비 중입니다.')">엑셀 다운로드</button>
         </div>
@@ -1375,6 +1397,80 @@ tr.row-sel td { background: #EEF1FD; }
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('approvalModal')">취소</button>
       <button class="btn btn-primary" id="approvalActionBtn" onclick="processApproval()">승인 처리</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL: 멤버십 변경 ─── -->
+<div class="modal-overlay" id="membershipModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span style="font-size:20px">💳</span>
+      <div class="modal-title">멤버십 등급 변경(Ver2)</div>
+      <button class="modal-close" onclick="closeModal('membershipModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <table class="dp-info-table" style="margin-bottom:18px">
+        <tr><td class="label">기관명</td><td class="val" id="mm-orgName" style="font-weight:700">-</td></tr>
+        <tr><td class="label">현재 등급</td><td class="val" id="mm-current">-</td></tr>
+      </table>
+      <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:14px">변경할 멤버십 등급을 선택하세요.</p>
+      <div class="status-form">
+        <label class="status-option" onclick="selectStatus(this)">
+          <input type="radio" name="memberOpt" value="multi">
+          <div>
+            <div class="status-option-label" style="color:#5B21B6">👑 멀티회원</div>
+            <div class="status-option-desc">다중 기관 운영 · 무제한 반/원아 · 프리미엄 기능 전체</div>
+          </div>
+        </label>
+        <label class="status-option" onclick="selectStatus(this)">
+          <input type="radio" name="memberOpt" value="regular">
+          <div>
+            <div class="status-option-label" style="color:#1E40AF">⭐ 정회원</div>
+            <div class="status-option-desc">단일 기관 · 반 최대 10개 · 교사 계정 20명</div>
+          </div>
+        </label>
+        <label class="status-option" onclick="selectStatus(this)">
+          <input type="radio" name="memberOpt" value="basic">
+          <div>
+            <div class="status-option-label" style="color:#374151">일반회원</div>
+            <div class="status-option-desc">단일 기관 · 반 최대 3개 · 교사 계정 5명</div>
+          </div>
+        </label>
+        <label class="status-option" onclick="selectStatus(this)">
+          <input type="radio" name="memberOpt" value="none">
+          <div>
+            <div class="status-option-label" style="color:#92400E">미가입 처리</div>
+            <div class="status-option-desc">멤버십 해지 처리. 유료 기능 이용이 제한됩니다.</div>
+          </div>
+        </label>
+      </div>
+      <div style="margin-top:14px">
+        <label style="font-size:12.5px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:6px">변경 사유 / 메모</label>
+        <textarea class="reason-textarea" id="mm-reason" placeholder="멤버십 변경 사유를 입력해주세요. (내부 운영 메모용)"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('membershipModal')">취소</button>
+      <button class="btn btn-primary" onclick="processMembershipChange()">등급 변경 적용</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL: 일괄 승인 확인 ─── -->
+<div class="modal-overlay" id="bulkApprovalModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span style="font-size:20px">✅</span>
+      <div class="modal-title">일괄 승인 확인</div>
+      <button class="modal-close" onclick="closeModal('bulkApprovalModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13.5px;line-height:1.7">선택한 승인대기 기관 <strong id="bulkApprovalCount">0</strong>곳을 승인합니다.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('bulkApprovalModal')">취소</button>
+      <button class="btn btn-primary" id="bulkApprovalConfirmBtn" onclick="processBulkApproval()">최종 승인</button>
     </div>
   </div>
 </div>
@@ -1477,6 +1573,8 @@ const ORG_DATA = [
   { id:10, name:'초록숲 어린이집',    type:'어린이집', director:'임태양', directorId:'greenwood_lim', phone:'031-012-3456', region:'경기', cert:'인증완료', approval:'승인대기', status:'승인대기', membership:'미가입',   memberPlan:'-',        memberSince:'-',          memberExpire:'-',          cls:0,  teacher:0,  kid:0,   joinDate:'2026.03.08', lastDate:'-',          biz:'012-34-56789', certInfo:{ certifiedAt:'2024.03.18 14:32', method:'사업자등록번호 기반', agency:'국세청 연동' } },
   { id:11, name:'사랑나눔 어린이집',  type:'어린이집', director:'윤서영', directorId:'sarang_yoon', phone:'051-123-4567', region:'부산', cert:'인증완료', approval:'승인완료', status:'이용중',   membership:'정회원',   memberPlan:'정회원',   memberSince:'2024.10.01', memberExpire:'2026.09.30', cls:5,  teacher:6,  kid:44,  joinDate:'2024.09.05', lastDate:'2026.03.15', biz:'112-34-56789', certInfo:{ certifiedAt:'2024.03.18 14:32', method:'사업자등록번호 기반', agency:'국세청 연동' } },
   { id:12, name:'꽃잎 유치원',        type:'유치원',   director:'강민호', directorId:'petal_kang', phone:'062-234-5678', region:'기타', cert:'인증완료', approval:'승인완료', status:'이용중',   membership:'일반회원', memberPlan:'일반회원', memberSince:'2024.04.12', memberExpire:'-',          cls:4,  teacher:6,  kid:48,  joinDate:'2024.04.12', lastDate:'2026.03.10', biz:'223-45-67890', certInfo:{ certifiedAt:'2024.03.18 14:32', method:'사업자등록번호 기반', agency:'국세청 연동' } },
+  /* 통합회원 조회 > 기관장(홍기영) 연결용. 확인되지 않은 정보(사업자번호·연락처·주소·인증정보 등)는 미등록(null/-) 처리 */
+  { id:13, name:'행복 어린이집',      type:'어린이집', director:'홍기영', directorId:null, phone:'-', region:'-', cert:null, approval:'승인완료', status:'이용중', membership:'미가입', memberPlan:'-', memberSince:'-', memberExpire:'-', cls:null, teacher:null, kid:null, joinDate:'-', lastDate:'-', biz:'-', certInfo:{ application:{}, evidence:{}, result:{} }, sampleDefaults:false },
 ];
 
 /* 승인관리 API 응답용 프로토타입 데이터: 화면 로직과 분리된 기관별 승인 신청/처리 정보 */
@@ -1500,6 +1598,7 @@ const APPROVAL_INFO_SAMPLE_DATA = [
   { orgId:10, approvalInfo:{ status:'승인대기', appliedAt:getPrototypeApprovalAppliedAt(1), processedAt:null, processedById:null, processedByName:null, rejectReason:null, rejectDetail:null } },
   { orgId:11, approvalInfo:{ status:'승인대기', appliedAt:getPrototypeApprovalAppliedAt(3), processedAt:null, processedById:null, processedByName:null, rejectReason:null, rejectDetail:null } },
   { orgId:12, approvalInfo:{ status:'승인대기', appliedAt:getPrototypeApprovalAppliedAt(8), processedAt:null, processedById:null, processedByName:null, rejectReason:null, rejectDetail:null } },
+  { orgId:13, approvalInfo:{ status:'승인완료', appliedAt:null, processedAt:null, processedById:null, processedByName:null, rejectReason:null, rejectDetail:null } },
 ];
 const APPROVAL_INFO_DATA = Array.isArray(window.__ORG_APPROVAL_INFO_DATA__)
   ? window.__ORG_APPROVAL_INFO_DATA__
@@ -1877,7 +1976,7 @@ function createPrototypeServiceUsageData() {
       membershipAppliedAt:org.memberSince !== '-' ? org.memberSince : null,
       membershipEndsAt:org.memberExpire !== '-' ? org.memberExpire : null,
       operationStatus:org.status,
-      noteServiceActive:PROTOTYPE_NOTE_SERVICE_ACTIVE[org.id] ?? false,
+      noteServiceActive:org.sampleDefaults === false ? null : (PROTOTYPE_NOTE_SERVICE_ACTIVE[org.id] ?? false),
       membershipPlan:{ ...(PROTOTYPE_MEMBERSHIP_PLANS[org.membership] || PROTOTYPE_MEMBERSHIP_PLANS['미가입']) },
       directorAccount:{
         userId:`ORG${org.id}-DIRECTOR`,
@@ -2112,7 +2211,9 @@ function renderCompositionContent(org, operationYear) {
           <td class="val count-cell">${renderCompositionCountCell(classItem, yearData, 'child')}</td>
         </tr>${renderCompositionDetailRow(classItem, yearData)}`).join('')}
       </tbody>
-    </table>` : '<p class="dp-notice">현재 운영 중인 반이 없습니다.</p>'}
+    </table>` : Array.isArray(yearData?.classes)
+      ? '<p class="dp-notice">현재 운영 중인 반이 없습니다.</p>'
+      : '<div class="dp-sec" style="margin-top:20px">🏠 반 목록</div><p class="dp-notice" data-composition="unknown">-</p>'}
   `;
 }
 
@@ -2125,7 +2226,7 @@ const APPROVAL_DATA = uniqueOrganizationsById(ORG_DATA.filter(org => (
   && Boolean(String(org.approvalInfo?.appliedAt || '').trim())
   && APPROVAL_STATUSES.includes(org.approvalInfo?.status)
 )));
-const STATUS_DATA = ORG_DATA.filter(o => o.membership !== '미가입' && o.approval === '승인완료');
+let STATUS_DATA = ORG_DATA.filter(o => o.membership !== '미가입' && o.approval === '승인완료');
 let ORG_LIST_DATA = uniqueOrganizationsById(ORG_DATA.filter(o => o.approvalInfo?.status === '승인완료'));
 
 let orgFilteredData = [...ORG_LIST_DATA];
@@ -2154,6 +2255,26 @@ function membershipBadge(m) {
   };
   const [cls, label] = map[m] || ['mb-none', m||'-'];
   return `<span class="mbadge ${cls}">${label}</span>`;
+}
+/* 멤버십 유효기간: 만료일 당일까지 유효. 목록·상세·KPI·멤버십 관리가 같은 기준을 사용하며 운영상태와는 무관 */
+const PAID_MEMBERSHIPS = ['멀티회원', '정회원'];
+const MEMBERSHIP_EXPIRED_CHIP = '<span style="background:#FEE2E2;color:#991B1B;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;white-space:nowrap">만료됨</span>';
+function getMembershipDaysLeft(endsAt, today = new Date()) {
+  const end = parseApprovalDate(endsAt);
+  return end === null ? null : Math.round((end - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+}
+function isMembershipExpired(type, endsAt) {
+  const daysLeft = getMembershipDaysLeft(endsAt);
+  return PAID_MEMBERSHIPS.includes(type) && daysLeft !== null && daysLeft < 0;
+}
+/* 집계·필터에 쓰는 현재 유효 회원 유형. 만료 후 전환될 유형은 정책값이 확인되지 않아 임의 전환하지 않고 null(어느 유형에도 미포함) */
+function getActiveMembership(org) {
+  return isMembershipExpired(org.membership, org.memberExpire) ? null : org.membership;
+}
+function membershipCell(type, endsAt) {
+  if (!isMembershipExpired(type, endsAt)) return membershipBadge(type);
+  /* 좁은 열에서는 “만료됨”이 잘리지 않고 아래 줄로 내려간다 */
+  return `<span style="display:flex;flex-wrap:wrap;gap:3px">${membershipBadge(type)}${MEMBERSHIP_EXPIRED_CHIP}</span>`;
 }
 function certBadge(s) {
   if(s==='인증완료') return `<span class="sbadge" style="background:var(--s-cert-bg);color:var(--s-cert-text)"><span class="sdot" style="background:var(--s-cert-dot)"></span>${s}</span>`;
@@ -2193,13 +2314,45 @@ function renderOrgTable(data) {
       <td class="count-cell" style="text-align:center">${displayValue(r.cls)}</td>
       <td class="count-cell" style="text-align:center">${displayValue(r.teacher)}</td>
       <td class="count-cell" style="text-align:center">${displayValue(r.kid)}</td>
-      <td>${membershipBadge(r.membership)}</td>
+      <td>${membershipCell(r.membership, r.memberExpire)}</td>
       <td>${statusBadge(r.status)}</td>
       <td style="font-size:12px;color:var(--text-secondary)">${displayValue(r.joinDate)}</td>
       <td style="font-size:12px;color:var(--text-secondary)">${displayValue(r.lastDate)}</td>
       <td style="text-align:center"><button class="view-btn" onclick="openDetail(${r.id})" title="상세보기">↗</button></td>
     </tr>
   `).join('');
+}
+
+/* 요약 카드·승인 대기 배지: 기관 조회 목록 데이터(검색 조건과 무관한 전체) 기준 */
+function renderOrgSummary() {
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  const count = fn => ORG_LIST_DATA.filter(fn).length;
+  const now = new Date();
+  const approvedThisMonth = org => {
+    const time = getApprovalTimestamp(getFirstApprovedAt(org));
+    if (time === null) return false;
+    const date = new Date(time);
+    return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+  };
+  const multi = count(o => getActiveMembership(o) === '멀티회원'), regular = count(o => getActiveMembership(o) === '정회원'), paid = multi + regular;
+  const basic = count(o => getActiveMembership(o) === '일반회원');
+  const pending = APPROVAL_DATA.filter(o => o.approvalInfo?.status === '승인대기').length;
+  set('sumTotal', ORG_LIST_DATA.length);
+  set('sumNew', '+' + count(approvedThisMonth));            // 최초 승인일 기준
+  set('sumPending', pending);
+  set('sumPaid', paid); set('sumMulti', multi); set('sumRegular', regular);
+  document.getElementById('sumBarMulti').style.width = (paid ? multi / paid * 100 : 0) + '%';
+  document.getElementById('sumBarRegular').style.width = (paid ? regular / paid * 100 : 0) + '%';
+  set('sumBasic', basic);
+  set('sumNone', count(o => getActiveMembership(o) === '미가입'));
+  /* 멤버십 관리 요약 카드: 같은 목록·같은 유효기간 기준. 이용률 = (멀티회원 + 정회원) ÷ 전체 기관 */
+  set('msMulti', multi); set('msRegular', regular); set('msBasic', basic);
+  set('msRate', (ORG_LIST_DATA.length ? paid / ORG_LIST_DATA.length * 100 : 0).toFixed(1) + '%');
+  set('sumEnd', count(o => o.status === '이용종료'));
+  /* 사이드바의 기관/승인관리·기관 승인 관리 배지 = 승인 대기 건수 */
+  const orgSub = document.getElementById('sub-org');
+  [orgSub?.previousElementSibling?.querySelector('.nav-badge'), orgSub?.querySelector('.nav-badge')]
+    .forEach(badge => { if (badge) badge.textContent = pending; });
 }
 
 function renderOrgList() {
@@ -2226,6 +2379,30 @@ function parseApprovalDate(value) {
     || parsed.getUTCDate() !== day
   ) return null;
   return timestamp;
+}
+
+/* 최초 승인일시: 연동 데이터의 firstApprovedAt 우선, 없으면 승인완료 건의 승인 처리일시. 확인할 수 없으면 null */
+function getFirstApprovedAt(org) {
+  const info = org?.approvalInfo;
+  if (info?.status !== '승인완료') return null;
+  return info.firstApprovedAt || info.processedAt || null;
+}
+
+function getApprovalTimestamp(value) {
+  if (!value) return null;
+  const time = Date.parse(String(value).trim().replace(/\./g, '-').replace(' ', 'T'));
+  return Number.isNaN(time) ? null : time;
+}
+
+/* 기관 조회 기본 정렬: 최초 승인일시 최신순 → 같으면 기관 ID 내림차순. 승인일 미확인 기관은 하단 */
+function sortOrgList(data) {
+  return data.slice().sort((a, b) => {
+    const aTime = getApprovalTimestamp(getFirstApprovedAt(a));
+    const bTime = getApprovalTimestamp(getFirstApprovedAt(b));
+    if (aTime === null && bTime !== null) return 1;
+    if (bTime === null && aTime !== null) return -1;
+    return (bTime ?? 0) - (aTime ?? 0) || b.id - a.id;
+  });
 }
 
 function getApprovalElapsedDays(appliedAt, today = new Date()) {
@@ -2396,6 +2573,15 @@ function renderApprovalSummary() {
   if (delayAlert) delayAlert.style.display = delayedCount > 0 ? 'flex' : 'none';
 }
 
+/* KPI 카드: 카드 숫자와 조회 건수가 같도록 유형·검색 조건을 초기화하고 해당 상태만 조회(선택 해제·1페이지) */
+function filterApprovalByCard(status) {
+  document.getElementById('approvalTypeFilter').value = '';
+  document.getElementById('approvalSearchType').value = '기관명';
+  document.getElementById('approvalSearchInput').value = '';
+  document.getElementById('approvalStatusFilter').value = status;
+  applyApprovalFilters();
+}
+
 function applyApprovalFilters(resetPage = true) {
   if (resetPage) approvalCurrentPage = 1;
   selectedApprovalIds.clear();
@@ -2479,6 +2665,9 @@ function refreshApprovedOrganizationSource() {
   ORG_LIST_DATA = uniqueOrganizationsById(
     ORG_DATA.filter(org => org.approvalInfo?.status === '승인완료')
   );
+  STATUS_DATA = ORG_DATA.filter(o => o.membership !== '미가입' && o.approval === '승인완료');
+  renderMembershipTable(STATUS_DATA);
+  renderOrgSummary();
   applyFilter(false);
 }
 
@@ -2486,11 +2675,17 @@ function applyApprovalCompletion(org, processedAt = formatApprovalProcessedAt())
   if (!isApprovalEligible(org)) return false;
   org.approvalInfo.status = '승인완료';
   org.approvalInfo.processedAt = processedAt;
+  org.approvalInfo.firstApprovedAt = org.approvalInfo.firstApprovedAt || processedAt;
   org.approvalInfo.processedById = CURRENT_ADMIN_USER.id;
   org.approvalInfo.processedByName = CURRENT_ADMIN_USER.name;
   org.approvalInfo.rejectReason = null;
   org.approvalInfo.rejectDetail = null;
   org.approval = '승인완료';
+  if (org.status === '승인대기') {                     // 승인 시 기관 즉시 개설 → 운영상태 이용중
+    org.status = '이용중';
+    const usage = ORG_SERVICE_USAGE_DATA[org.id];
+    if (usage) usage.operationStatus = org.status;
+  }
   return true;
 }
 
@@ -2501,9 +2696,19 @@ function refreshApprovalScreen() {
   refreshApprovedOrganizationSource();
 }
 
+/* 확인 모달: 취소·×·Esc는 선택을 그대로 둔다 */
+function openBulkApprovalModal() {
+  if (!selectedApprovalIds.size) return;
+  const pendingCount = [...selectedApprovalIds]
+    .filter(orgId => isApprovalEligible(APPROVAL_DATA.find(item => item.id === orgId))).length;
+  document.getElementById('bulkApprovalCount').textContent = pendingCount;
+  document.getElementById('bulkApprovalModal').classList.add('show');
+}
+
 function processBulkApproval() {
+  closeModal('bulkApprovalModal');
   const targetIds = [...selectedApprovalIds];
-  if (!targetIds.length) return;
+  if (!targetIds.length) return;                       // 처리 후 선택이 비워지므로 중복 실행되지 않음
   const processedAt = formatApprovalProcessedAt();
   let successCount = 0;
   let failureCount = 0;
@@ -2515,8 +2720,8 @@ function processBulkApproval() {
   });
 
   refreshApprovalScreen();
-  const failureMessage = failureCount ? ` 실패 ${failureCount}건은 기존 상태를 유지했습니다.` : '';
-  showToast(`선택 기관 ${successCount}건을 승인 완료했습니다.${failureMessage}`);
+  const failureMessage = failureCount ? ' 실패 건은 기존 상태를 유지했습니다.' : '';
+  showToast(`일괄 승인 결과: 성공 ${successCount}건, 실패 ${failureCount}건.${failureMessage}`);
 }
 
 function renderStatusTable(data) {
@@ -2633,7 +2838,7 @@ function openDetail(id) {
         </div>
         <div class="dp-info-item full">
           <div class="dp-info-label">기관 주소</div>
-          <div class="dp-info-value">서울특별시 강남구 테헤란로 123 (샘플 주소)</div>
+          <div class="dp-info-value">${certValue(certApplication.address)}</div>
         </div>
         <div class="dp-info-item">
           <div class="dp-info-label">가입일</div>
@@ -2645,15 +2850,15 @@ function openDetail(id) {
         </div>
         <div class="dp-info-item">
           <div class="dp-info-label">승인일</div>
-          <div class="dp-info-value mono">${r.approval==='승인완료'?'2024.03.20':'-'}</div>
+          <div class="dp-info-value mono">${getFirstApprovedAt(r)?.slice(0, 10) || '-'}</div>
         </div>
       </div>
 
       <div class="dp-sec" style="margin-top:20px">🔗 연계 관리 바로가기</div>
       <div class="shortcut-row">
-        <button class="shortcut-btn" onclick="showToast('반 관리 화면으로 이동합니다.')">🏠 반 관리 (${r.cls}개)</button>
-        <button class="shortcut-btn" onclick="showToast('교사 관리 화면으로 이동합니다.')">👩‍🏫 교사 관리 (${r.teacher}명)</button>
-        <button class="shortcut-btn" onclick="showToast('원아 관리 화면으로 이동합니다.')">👶 원아 관리 (${r.kid}명)</button>
+        <button class="shortcut-btn" onclick="showToast('반 관리 화면으로 이동합니다.')">🏠 반 관리 (${r.cls ?? '-'}개)</button>
+        <button class="shortcut-btn" onclick="showToast('교사 관리 화면으로 이동합니다.')">👩‍🏫 교사 관리 (${r.teacher ?? '-'}명)</button>
+        <button class="shortcut-btn" onclick="showToast('원아 관리 화면으로 이동합니다.')">👶 원아 관리 (${r.kid ?? '-'}명)</button>
         <button class="shortcut-btn" onclick="showToast('기관장 계정 조회 화면으로 이동합니다.')">👤 기관장 계정 보기</button>
       </div>
     </div>
@@ -2731,7 +2936,7 @@ function openDetail(id) {
       <div class="dp-info-grid">
         <div class="dp-info-item">
           <div class="dp-info-label">멤버십</div>
-          <div class="dp-info-value">${membershipBadge(serviceUsage.membership)}</div>
+          <div class="dp-info-value">${membershipCell(serviceUsage.membership, serviceUsage.membershipEndsAt)}</div>
         </div>
         <div class="dp-info-item">
           <div class="dp-info-label">멤버십 적용일</div>
@@ -2754,6 +2959,9 @@ function openDetail(id) {
           <div class="dp-info-value">${renderNoteServiceStatus(serviceUsage.noteServiceActive)}</div>
         </div>
       </div>
+
+      <div id="serviceMembership">${renderMembershipSection(r)}</div>
+      ${renderMembershipHistory(r)}
     </div>
 
     <!-- 관리자 메모 -->
@@ -2794,11 +3002,172 @@ function closeDetail() {
   }
 }
 
+/* Esc: 열린 모달이 있으면 모달부터, 없으면 상세 패널을 닫는다(목록 조건·스크롤 유지). 한글 조합 중·키 반복은 무시 */
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.isComposing || event.repeat) return;
+  const openModals = document.querySelectorAll('.modal-overlay.show');
+  if (openModals.length) {
+    const modal = openModals[openModals.length - 1];
+    if (modal.id === 'rejectModal') closeRejectModal();
+    else closeModal(modal.id);
+    return;
+  }
+  if (document.getElementById('detailPage').classList.contains('show')) closeDetail();
+});
+
+/* ════ 서비스이용: 멤버십 구성원 · 이력 — Ver2(프로토타입 확인용, 1차 개발·오픈 제외) ════ */
+function renderMembershipSection(org) {
+  const usage = getOrgServiceUsage(org);
+  if (!usage.membership) return '';
+  if (isMembershipExpired(usage.membership, usage.membershipEndsAt)) {
+    return '<p class="dp-notice" style="margin-top:20px">만료된 멤버십입니다. (Ver2)</p>';
+  }
+  return usage.membership === '멀티회원' ? renderMultiMemberSection(org, usage) : renderNonMultiNotice(usage.membership);
+}
+
+function renderMultiMemberSection(org, usage) {
+  const members = usage.teacherAccounts || [];
+  const activeCount = members.filter(m => m.membershipIncluded).length;
+  const basePrice = usage.membershipPlan?.basePrice;
+  const unitPrice = usage.membershipPlan?.memberUnitPrice;
+  const hasPrice = Number.isFinite(basePrice) && Number.isFinite(unitPrice);
+  const won = value => hasPrice ? value.toLocaleString() : '-';
+
+  const rows = members.map(m => `
+    <div class="teacher-list-row">
+      <div><div class="teacher-avatar" style="background:${m.membershipIncluded ? m.avatarBg : '#D1D5DB'}">${escapeAdminMemoHtml(String(m.name || '?').charAt(0))}</div></div>
+      <div class="teacher-name-cell" style="min-width:0;padding-left:10px">
+        <div style="min-width:0">
+          <div class="teacher-name">${escapeAdminMemoHtml(m.name || '-')}</div>
+          <div class="teacher-email" style="overflow-wrap:anywhere">${escapeAdminMemoHtml(m.email || '-')}</div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--text-secondary)">${escapeAdminMemoHtml(m.role || '-')}</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)">${m.membershipJoinedAt || '-'}</div>
+      <div>${m.membershipIncluded ? '<span class="member-status-on">● 구성원</span>' : '<span class="member-status-off">○ 미포함</span>'}</div>
+      <div>${m.membershipIncluded
+        ? `<button class="member-toggle-btn toggle-remove" onclick="toggleMultiMember(${org.id},'${m.userId}',false)">제거</button>`
+        : `<button class="member-toggle-btn toggle-add" onclick="toggleMultiMember(${org.id},'${m.userId}',true)">추가</button>`}</div>
+    </div>`).join('');
+
+  return `
+    <div class="dp-sec" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:24px">👑 멀티회원 구성원 관리(Ver2)
+      <span id="memberCountChip" style="margin-left:auto;font-size:11.5px;color:#7C3AED;font-weight:600;background:#EDE9FE;padding:3px 10px;border-radius:20px">구성원 ${activeCount}명 / 전체 교사 ${members.length}명</span>
+    </div>
+    <div class="member-mgmt-box">
+      <div class="member-mgmt-header" style="flex-wrap:wrap;gap:8px">
+        <div class="member-mgmt-title"><span style="font-size:18px">👑</span>멀티회원 구성원 현황(Ver2)</div>
+        <div class="member-mgmt-cost-badge">기본 <span class="cost-num">${won(basePrice)}</span>원 + 구성원
+          <span style="margin:0 4px;color:#DDD6FE">|</span>추가 계정당 <span class="cost-num">${won(unitPrice)}</span>원/월</div>
+      </div>
+      <div class="member-cost-summary">
+        <div class="cost-summary-item"><div class="cost-summary-label">구성원 수</div><div class="cost-summary-val" id="memberActiveCount">${activeCount}</div><div class="cost-summary-sub">교사 계정</div></div>
+        <div class="cost-summary-item"><div class="cost-summary-label">추가 요금</div><div class="cost-summary-val" id="memberAddOnCost">${won(activeCount * unitPrice)}</div><div class="cost-summary-sub">원 / 월 (구성원 × ${won(unitPrice)})</div></div>
+        <div class="cost-summary-item"><div class="cost-summary-label">이번 달 예상 청구</div><div class="cost-summary-val" id="memberTotalCost">${won(basePrice + activeCount * unitPrice)}</div><div class="cost-summary-sub">원 (기본 ${won(basePrice)} + 추가)</div></div>
+      </div>
+      <div class="teacher-list-head"><div></div><div style="padding-left:10px">교사명 / 이메일</div><div>역할</div><div>추가일</div><div>구성원 상태</div><div>관리</div></div>
+      <div class="teacher-list-area">${rows || '<p class="dp-notice" style="margin:12px 18px">-</p>'}</div>
+      <div class="member-add-row">
+        <input class="member-add-input" id="memberAddInput" placeholder="교사 이름 또는 이메일로 검색하여 구성원 추가">
+        <button class="member-add-btn" onclick="addMultiMemberByInput()">+ 구성원 추가</button>
+      </div>
+    </div>
+    <div style="margin-top:10px;padding:10px 14px;background:#F5F3FF;border-radius:8px;border-left:3px solid #8B5CF6">
+      <div style="font-size:12px;color:#5B21B6;font-weight:600;margin-bottom:3px">💡 멀티회원 구성원 안내</div>
+      <div style="font-size:12px;color:#7C3AED;line-height:1.7">구성원으로 추가된 교사 계정은 멀티회원 멤버십의 모든 프리미엄 기능을 이용할 수 있습니다.<br>구성원 추가/제거는 <strong>익월 1일</strong>부터 요금에 반영됩니다.</div>
+    </div>`;
+}
+
+function renderNonMultiNotice(membership) {
+  const messages = {
+    '정회원':   { icon:'⭐', title:'정회원 기관', desc:'정회원은 구성원 추가 기능을 제공하지 않습니다.<br>멀티회원으로 업그레이드하면 교사 계정을 구성원으로 추가할 수 있습니다.' },
+    '일반회원': { icon:'📋', title:'일반회원 기관', desc:'일반회원은 구성원 추가 기능을 제공하지 않습니다.<br>유료 멤버십 가입 후 이용 가능합니다.' },
+    '미가입':   { icon:'🔒', title:'멤버십 미가입 기관', desc:'멤버십에 가입하지 않은 기관입니다.<br>멀티회원 가입 시 교사 계정 구성원 추가 기능을 이용할 수 있습니다.' },
+  };
+  const m = messages[membership];
+  if (!m) return '';
+  return `
+    <div class="not-multi-notice" style="margin-top:24px">
+      <div class="notice-icon">${m.icon}</div>
+      <div class="notice-title">${m.title} (Ver2)</div>
+      <div class="notice-desc">${m.desc}</div>
+      <button class="btn btn-primary" style="margin-top:14px;font-size:12.5px" onclick="openMembershipModal(currentDetailId)">멤버십 업그레이드(Ver2)</button>
+    </div>`;
+}
+
+/* 이력 일자·처리자는 해당 기관의 데이터를 사용하며, 확인할 수 없는 이력은 표시하지 않는다 */
+function renderMembershipHistory(org) {
+  const items = [];
+  const approvedAt = getFirstApprovedAt(org);
+  if (approvedAt) {
+    items.push({ color:'#10B981', action:'이용중 전환', meta:`${approvedAt.slice(0, 10)} — ${org.approvalInfo?.processedByName || '-'} | 승인 완료 후 서비스 개시` });
+  }
+  (getOrgServiceUsage(org).membershipHistory || []).forEach(h => {
+    items.push({ color:'#8B5CF6', action:`${h.membership} 가입`, meta:`${h.changedAt || '-'} — ${h.changedBy || '-'} | 유료 멤버십 전환` });
+  });
+  return `
+    <div class="dp-sec" style="margin-top:24px">📅 멤버십 이력(Ver2)</div>
+    ${items.length ? `<div class="history-list" id="membershipHistoryList">${items.map(i => `
+      <div class="history-item"><div class="history-dot" style="background:${i.color}"></div><div class="history-content"><div class="history-action">${escapeAdminMemoHtml(i.action)}</div><div class="history-meta">${escapeAdminMemoHtml(i.meta)}</div></div></div>`).join('')}</div>` : '<p class="dp-notice">-</p>'}`;
+}
+
+function toggleMultiMember(orgId, userId, include) {
+  const org = ORG_DATA.find(item => item.id === orgId);
+  const usage = org && getOrgServiceUsage(org);
+  const member = usage?.teacherAccounts.find(item => item.userId === userId);
+  if (!member || usage.membership !== '멀티회원' || isMembershipExpired(usage.membership, usage.membershipEndsAt)) return;
+  member.membershipIncluded = include;
+  member.membershipJoinedAt = include ? formatAdminMemoDateTime(new Date()).slice(0, 10) : null;
+  const container = document.getElementById('serviceMembership');
+  if (container) container.innerHTML = renderMembershipSection(org);   // 구성원 수·요금·목록을 함께 갱신
+  const price = usage.membershipPlan?.memberUnitPrice;
+  showToast(include
+    ? `✅ ${member.name} 교사가 멀티회원 구성원으로 추가되었습니다.${Number.isFinite(price) ? ` (+${price.toLocaleString()}원/월)` : ''}`
+    : `${member.name} 교사가 구성원에서 제거되었습니다.`);
+}
+
+/* 교사 검색 추가와 등급 변경 저장은 미구현: 처리된 것처럼 안내하지 않는다 */
+function addMultiMemberByInput() {
+  const input = document.getElementById('memberAddInput');
+  if (!input?.value.trim()) { showToast('교사 이름 또는 이메일을 입력해주세요.'); return; }
+  showToast('교사 검색 추가 기능은 준비 중입니다.');
+}
+
+function openMembershipModal(id) {
+  const org = ORG_DATA.find(item => item.id === id);
+  if (!org) return;
+  document.getElementById('mm-orgName').textContent = org.name;
+  document.getElementById('mm-current').innerHTML = membershipBadge(getOrgServiceUsage(org).membership);
+  document.querySelectorAll('#membershipModal .status-option').forEach(option => {
+    option.classList.remove('selected');
+    option.querySelector('input').checked = false;
+  });
+  document.getElementById('mm-reason').value = '';
+  document.getElementById('membershipModal').classList.add('show');
+}
+
+function selectStatus(element) {
+  document.querySelectorAll('#membershipModal .status-option').forEach(option => option.classList.remove('selected'));
+  element.classList.add('selected');
+}
+
+function processMembershipChange() {
+  showToast('멤버십 등급 변경 기능은 준비 중입니다.');
+}
+
 function openCertEvidence(orgId) {
   const org = ORG_DATA.find(o => o.id === orgId);
   const fileUrl = org?.certInfo?.evidence?.fileUrl;
   if (!fileUrl) return;
-  window.open(fileUrl, '_blank', 'noopener,noreferrer');
+  window.open(toViewableFileUrl(fileUrl), '_blank', 'noopener,noreferrer');
+}
+
+/* Chrome은 data: 주소의 새 창 이동을 차단하므로 blob: 주소로 바꿔 연다. 그 외 주소(서버 파일 URL)는 그대로 사용 */
+function toViewableFileUrl(url) {
+  const m = String(url).match(/^data:([^;,]+);base64,(.*)$/);
+  if (!m) return url;
+  const bytes = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+  return URL.createObjectURL(new Blob([bytes], { type: m[1] }));
 }
 
 function escapeAdminMemoHtml(value) {
@@ -2880,7 +3249,7 @@ function saveAdminMemo(orgId) {
   }
 
   const createdAt = formatAdminMemoDateTime(new Date());
-  adminMemos.push({
+  adminMemos.unshift({                                  // 등록시각(분)이 같아도 최신 메모가 위
     id:`ADMIN-MEMO-${orgId}-${Date.now()}`,
     orgId:Number(orgId),
     content,
@@ -2916,13 +3285,7 @@ function showPage(p, entryFilter = '') {
   const items = document.querySelectorAll('#sub-org .nav-item');
   if(items[idx]) items[idx].classList.add('active');
 
-  if (p === 'approval' && entryFilter === 'pending') {
-    const approvalStatus = document.getElementById('approvalStatusFilter');
-    if (approvalStatus) {
-      approvalStatus.value = '승인대기';
-      applyApprovalFilters();
-    }
-  }
+  if (p === 'approval' && entryFilter === 'pending') filterApprovalByCard('승인대기');
 
   const membershipSelect = document.getElementById('fMembershipPage');
   if (p === 'membership' && membershipSelect) {
@@ -2932,7 +3295,7 @@ function showPage(p, entryFilter = '') {
       paidOption.dataset.entryOnly = 'paid';
       if (!entryOption) membershipSelect.insertBefore(paidOption, membershipSelect.firstChild);
       membershipSelect.value = '__paid__';
-      renderMembershipTable(STATUS_DATA.filter(r => r.membership === '멀티회원' || r.membership === '정회원'));
+      renderMembershipTable(STATUS_DATA.filter(r => PAID_MEMBERSHIPS.includes(getActiveMembership(r))));
     } else {
       if (entryOption) entryOption.remove();
       membershipSelect.value = '';
@@ -3097,14 +3460,18 @@ function applyFilter(resetPage = true) {
     searchType === '전화번호' ? 'phone' :
     searchType === '사업자번호' ? 'biz' : 'name';
 
-  orgFilteredData = ORG_LIST_DATA.filter(org => {
+  /* 전화번호·사업자번호는 하이픈 유무와 관계없이 비교 */
+  const normalize = value => searchField === 'phone' || searchField === 'biz' ? value.replace(/-/g, '') : value;
+  const keyword = normalize(query);
+
+  orgFilteredData = sortOrgList(ORG_LIST_DATA.filter(org => {
     const matchesFilters = ORG_FILTERS.every(({id, field}) => {
       const value = document.getElementById(id).value;
-      return !value || org[field] === value;
+      return !value || (field === 'membership' ? getActiveMembership(org) : org[field]) === value;
     });
-    const target = String(org[searchField] ?? '').toLowerCase();
-    return matchesFilters && (!query || target.includes(query));
-  });
+    const target = normalize(String(org[searchField] ?? '').toLowerCase());
+    return matchesFilters && (!keyword || target.includes(keyword));
+  }));
 
   updateOrgFilterChips();
   renderOrgList();
@@ -3126,9 +3493,11 @@ function filterByCard(type) {
   } else if(type === 'paid') {
     showPage('membership', 'paid');
   } else if(type === 'basic') {
+    resetFilter();
     document.getElementById('fMembership').value = '일반회원';
     applyFilter();
   } else if(type === 'end') {
+    resetFilter();
     document.getElementById('fOrgStatus').value = '이용종료';
     applyFilter();
   }
@@ -3182,10 +3551,12 @@ function changeOrgPageSize(value) {
 function renderMembershipTable(data) {
   const tbody = document.getElementById('membershipTableBody');
   if(!tbody) return;
+  const count = document.getElementById('msResult');
+  if (count) count.textContent = data.length;
   function dday(expire) {
-    if(!expire || expire==='-') return '<span style="color:var(--text-muted);font-size:12px">-</span>';
-    const diff = Math.ceil((new Date(expire.replace(/\./g,'-')) - new Date()) / 86400000);
-    if(diff < 0)  return '<span style="background:#FEE2E2;color:#991B1B;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700">만료됨</span>';
+    const diff = getMembershipDaysLeft(expire);
+    if(diff === null) return '<span style="color:var(--text-muted);font-size:12px">-</span>';
+    if(diff < 0)  return MEMBERSHIP_EXPIRED_CHIP;
     if(diff <= 30) return '<span style="background:#FEF3C7;color:#92400E;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700">D-'+diff+'</span>';
     if(diff <= 90) return '<span style="background:#DBEAFE;color:#1E40AF;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600">D-'+diff+'</span>';
     return '<span style="font-size:12px;color:var(--text-secondary)">D-'+diff+'</span>';
@@ -3196,15 +3567,23 @@ function renderMembershipTable(data) {
       <td><a style="font-weight:600;color:var(--accent-primary);cursor:pointer" onclick="openDetail(${r.id})">${r.name}</a></td>
       <td>${typeBadge(r.type)}</td>
       <td>${r.director}</td>
-      <td>${membershipBadge(r.membership)}</td>
+      <td>${membershipCell(r.membership, r.memberExpire)}</td>
       <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-secondary)">${r.memberSince||'-'}</td>
       <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-secondary)">${r.memberExpire||'-'}</td>
       <td>${dday(r.memberExpire)}</td>
-      <td class="count-cell" style="text-align:center">${r.cls||'-'}</td>
-      <td class="count-cell" style="text-align:center">${r.teacher||'-'}</td>
-      <td class="count-cell" style="text-align:center">${r.kid||'-'}</td>
+      <td class="count-cell" style="text-align:center">${r.cls ?? '-'}</td>
+      <td class="count-cell" style="text-align:center">${r.teacher ?? '-'}</td>
+      <td class="count-cell" style="text-align:center">${r.kid ?? '-'}</td>
     </tr>
   `).join('');
+}
+
+/* 상단 새로고침: 조회 조건을 유지하고 요약·목록을 다시 표시 */
+function refreshOrgScreen() {
+  renderApprovalSummary();
+  applyApprovalFilters(false);
+  refreshApprovedOrganizationSource();
+  showToast('데이터를 새로고침했습니다.');
 }
 
 /* ═══════════════ HASH ROUTING ═══════════════ */
@@ -3216,7 +3595,8 @@ function routeByHash() {
 window.addEventListener('hashchange', routeByHash);
 
 /* ═══════════════ INIT ═══════════════ */
-renderOrgList();
+renderOrgSummary();
+applyFilter();                                             // 첫 화면부터 기본 정렬 적용
 renderApprovalSummary();
 applyApprovalFilters();
 renderMembershipTable(STATUS_DATA);
@@ -3268,6 +3648,16 @@ function getRepresentativeLastAccessedAt(serviceUsage) {
   return latest?.lastAccessedAt || null;
 }
 
+
+/* ═══════════════ 외부 진입: ?orgId=ID → 해당 기관 상세(기본정보 탭) 열기 (통합회원 상세 > 기관정보 보기) ═══════════════ */
+(function openDetailFromQuery() {
+  const m = location.search.match(/[?&]orgId=([^&#]*)/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + '#list');   // 새로고침 시 중복 오픈 방지, 뒤로가기 기록은 유지
+  const id = Number(decodeURIComponent(m[1]));
+  if (ORG_DATA.some(o => o.id === id)) openDetail(id);
+  else showToast('기관 정보를 찾을 수 없습니다.');
+})();
 </script>
 <script src="nav-links.js"></script>
 </body>
